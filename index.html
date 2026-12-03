@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jiayi Liang — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===================================================================
+   COLORS — change these lines to re-color the whole site
+   =================================================================== */
+:root{
+  --paper:#EFECE4;      /* pencil-sketch paper          */
+  --graphite:#3b3b3b;   /* pencil lines + sketch text   */
+  --sky:#48568F;        /* color mode: blue-violet      */
+  --sun:#FB6B12;        /* color mode: orange sun       */
+  --glow:#FF9F4F;       /* color mode: window light     */
+  --accent:#FF440B;     /* buttons / cursor chip        */
+  --ink:#1D1515;        /* dark panels                  */
+  --cream:#FFF4E8;      /* color mode text              */
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#111;font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{cursor:default;user-select:none;-webkit-user-select:none}
+
+/* ---------- the two layers: pencil (bottom) and color (top, revealed by a circle) ---------- */
+#stage{position:fixed;inset:0;touch-action:none}
+.layer{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+.layer.sketch{z-index:1}
+.layer.color{z-index:2}
+.layer.sketch{background-color:var(--paper);background-image:radial-gradient(ellipse 40% 30% at 70% 18%,rgba(0,0,0,.035),transparent 70%),radial-gradient(ellipse 35% 35% at 18% 70%,rgba(0,0,0,.03),transparent 70%)}
+.dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(70,64,58,.2) 0 .6px,transparent 1.1px);background-size:max(7px,.72vw) max(7px,.72vw);background-position:center;clip-path:circle(0% at 50% 50%);transition:clip-path 2.6s cubic-bezier(.25,.7,.2,1)}
+.dots.on{clip-path:circle(80% at 50% 50%)}
+.layer.sketch::before{content:"";position:absolute;inset:0;background-image:var(--noise);opacity:.9;pointer-events:none}
+.guide{position:absolute;pointer-events:none}
+.guide.h{left:0;right:0;top:68%;height:1px;background:repeating-linear-gradient(90deg,rgba(80,75,70,.13) 0 7vw,transparent 7vw 8.4vw,rgba(80,75,70,.13) 8.4vw 12vw,transparent 12vw 13vw)}
+.guide.v{top:0;bottom:0;left:9vw;width:1px;background:rgba(80,75,70,.2);transform:scaleY(0);transform-origin:top;transition:transform 1.5s cubic-bezier(.3,.7,.2,1)}
+.guide.h{transform:scaleX(0);transform-origin:left;transition:transform 1.8s cubic-bezier(.3,.7,.2,1) .35s}
+.guide.on{transform:none}
+.layer.color{
+  background:var(--cbg);
+  clip-path:circle(0px at 50% 50%);
+}
+
+
+/* ---------- 3D card ribbon ---------- */
+.scene{position:absolute;inset:0}
+.ribbon{position:absolute;left:50%;top:50%;width:0;height:0}
+.card{position:absolute;left:0;top:0;width:320px;height:180px;margin:0;transform-origin:0 0;transform-style:preserve-3d;will-change:transform,opacity;cursor:pointer}
+.face{position:absolute;inset:0;border-radius:6px;overflow:hidden}
+.face svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* a card is a sheet made of thin slices, each rotated a little more than the last — that is the curl */
+.sl{position:absolute;left:0;top:0;width:32.6px;height:180px;transform-style:preserve-3d;transform-origin:0 50%}
+.sl .sl{left:32px;transform:rotateY(calc(var(--b,3)*1deg)) rotateX(calc(var(--tw,0)*1deg))}
+.clip{position:absolute;inset:0;overflow:hidden}
+.art{position:absolute;top:0;width:320px;height:180px;background-repeat:no-repeat}
+.clip::after{content:"";position:absolute;inset:0;pointer-events:none}
+
+/* pencil: empty sheets, one graphite outline; the whole scene gets a static hand-drawn wobble */
+:root{--line:#58534d}
+svg.rp{position:absolute;left:-12px;top:-12px;width:344px;height:204px;overflow:visible;pointer-events:none}
+svg.rp .hit{pointer-events:auto}
+.sketch .clip{background:radial-gradient(circle,rgba(70,64,58,.17) 0 .6px,transparent 1.1px) 0 0/9px 9px,var(--paper)}
+.sketch .clip::after{border-top:2.6px solid var(--line);border-bottom:2.6px solid var(--line)}
+.sketch .first>.clip::after{border-left:2.6px solid var(--line)}
+.sketch .last>.clip::after{border-right:2.6px solid var(--line)}
+
+/* color: the same sheets, filled with black / white / gray placeholder art */
+.color .clip::after{border-top:1px solid rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.55)}
+.color .first>.clip::after{border-left:1px solid rgba(255,255,255,.55)}
+.color .last>.clip::after{border-right:1px solid rgba(255,255,255,.55)}
+.color .lab{position:absolute;left:14px;bottom:12px;font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5);white-space:nowrap}
+
+/* ---------- type (sizes follow the window width, like the reference) ---------- */
+.type{position:absolute;inset:0;pointer-events:none}
+.hl{position:absolute;left:10.2vw;bottom:5vh;font:500 max(18px,4.1vw)/.95 var(--sans);letter-spacing:-.05em;text-transform:uppercase}
+.hl>span{display:block;position:relative}
+.hl>span:first-child{font-size:max(26px,5.7vw)}
+.meta{position:absolute;left:10.2vw;bottom:calc(9vh + 15.4vw);display:flex;gap:6vw;font:500 max(6px,.55vw)/1.35 var(--sans);letter-spacing:.03em;text-transform:uppercase}
+.base{position:absolute;left:10.2vw;right:6vw;bottom:3vh;font:500 max(6px,.5vw)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sketch .meta,.sketch .base{display:none}
+.color .tg,.color .meta{display:none}
+.sketch .type{color:var(--line)}
+.tg{position:absolute;right:4.5vw;top:20vh;text-align:right;font:500 max(9px,1.25vw)/1.05 var(--sans);letter-spacing:-.045em;text-transform:uppercase}
+.tg>span{display:block;position:relative}
+/* pencil lettering: crisp upright letters, thin outline, loose diagonal hatching, ruler guide lines */
+.sketch .hl .ch,.sketch .tg .ch{position:relative;color:transparent;-webkit-text-stroke:max(.6px,.075vw) #4f4a44;
+  background:
+    repeating-linear-gradient(122deg,rgba(77,73,67,.8) 0 max(.7px,.08vw),transparent max(.7px,.08vw) max(2.4px,.31vw)),
+    repeating-linear-gradient(58deg,rgba(77,73,67,.22) 0 max(.5px,.05vw),transparent max(.5px,.05vw) max(3.6px,.47vw));
+  -webkit-background-clip:text;background-clip:text}
+.sketch .hl .ch::before,.sketch .tg .ch::before{content:"";position:absolute;left:0;top:-.14em;height:1.12em;width:1px;background:rgba(80,75,70,.16);-webkit-text-stroke:0}
+.sketch .hl>span::before,.sketch .hl>span::after,.sketch .tg>span::before,.sketch .tg>span::after{content:"";position:absolute;left:-1.1vw;right:-1.1vw;height:1px;background:rgba(80,75,70,.22);transform:scaleX(var(--ln,0));transform-origin:left;transition:transform 1.2s cubic-bezier(.3,.7,.2,1)}
+.sketch.go .hl>span::before,.sketch.go .hl>span::after,.sketch.go .tg>span::before,.sketch.go .tg>span::after{transform:none}
+.sketch .hl>span::before,.sketch .tg>span::before{top:.17em}
+.sketch .hl>span::after,.sketch .tg>span::after{bottom:.15em}
+.color .type{color:#111}
+.sketch .ch{opacity:0;transition:opacity .22s}
+.drv .guide,.drv .dots,.drv .hl>span::before,.drv .hl>span::after,.drv .tg>span::before,.drv .tg>span::after,.drv .ch{transition:none!important}
+.sketch.go .ch{opacity:1}
+
+/* ---------- nav ---------- */
+nav{position:fixed;z-index:60;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:max(10px,1.5vw) max(14px,2.4vw);transition:color .5s,opacity .8s;pointer-events:none}
+body:not(.entered):not(.entering) nav{opacity:0}
+nav{transition:color .5s,opacity .35s}
+body:not(.entered) nav>*{pointer-events:none}
+nav>*{pointer-events:auto}
+.mode-sketch nav{color:var(--graphite)}
+.mode-color nav{color:#121212}
+nav .brand{font:italic 400 28px/1 var(--serif);cursor:pointer}
+nav ul{display:flex;gap:clamp(14px,2.4vw,34px);list-style:none;align-items:center}
+nav li{font:600 max(8px,.72vw)/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;opacity:1;transition:opacity .2s}
+nav li:hover{opacity:1}
+nav{align-items:flex-start}
+.navr{display:flex;flex-direction:column;align-items:flex-end;gap:max(10px,1vw)}
+.views{display:none;gap:max(6px,.5vw)}
+.mode-color.entered .views,body.entering .views{display:flex;animation:lfade .4s ease both}
+.views button{width:max(24px,1.9vw);height:max(24px,1.9vw);padding:max(5px,.45vw);border:0;border-radius:max(6px,.5vw);background:transparent;color:#121212;cursor:pointer;opacity:.6;transition:opacity .2s,background .2s}
+.views button svg{fill:currentColor;display:block}
+.views button:hover{opacity:.75}
+.views button.on{opacity:1;background:rgba(18,18,18,.09)}
+
+
+/* ---- backgrounds: blue family, soft haze + heavy grain + dot grid (pick with the BG picker) ---- */
+body{--acc:#8DB4FF;--acc2:#CFE0FF;--ai:#0e2250;--ai2:#0e2250;--accrgb:141,180,255;--cbg:#20407f}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}
+body[data-bg] .fx{display:block}
+.fx>*{position:absolute;display:none}
+.fx .grain{display:block;inset:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='1.7' intercept='-.35'/><feFuncG type='linear' slope='1.7' intercept='-.35'/><feFuncB type='linear' slope='1.7' intercept='-.35'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");mix-blend-mode:overlay;opacity:.5}
+.fx .glow{display:block;border-radius:50%}
+.fx .bgc{display:block;inset:0;width:100%;height:100%}
+.fx .dotsf{display:block;inset:0;background:radial-gradient(circle,rgba(200,220,255,.34) 0 .8px,transparent 1.2px) 0 0/26px 26px;-webkit-mask:linear-gradient(180deg,#000,transparent 80%);mask:linear-gradient(180deg,#000,transparent 80%)}
+.fx .g1{width:80vw;height:50vw;left:10%;top:-30%;background:var(--h1)}
+.fx .g2{width:55vw;height:40vw;right:-14%;bottom:-18%;background:var(--h2)}
+.fx .g3{width:46vw;height:30vw;left:-12%;bottom:-12%;background:var(--h3)}
+/* dark panels (About / Contact / project pages) share the same backdrop */
+body[data-bg] #panel{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='1.7' intercept='-.35'/><feFuncG type='linear' slope='1.7' intercept='-.35'/><feFuncB type='linear' slope='1.7' intercept='-.35'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),radial-gradient(ellipse calc(80% * var(--ps,1)) calc(50% * var(--ps,1)) at 70% 0%,var(--ph1,var(--h1)),transparent 70%),radial-gradient(ellipse calc(70% * var(--ps,1)) calc(55% * var(--ps,1)) at 15% 100%,var(--ph2,var(--h2)),transparent 70%),var(--pcbg,var(--cbg));background-attachment:fixed;background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal;}
+body[data-bg="5"]{--r1:#3f7fe8;--r2:#7fa8f5;--r3:#a9c4fa;--acc:#C98595;--acc2:#E6BCC6;--ai:#3b1c2b;--ai2:#3b1c2b;--accrgb:201,133,149;--cbg:linear-gradient(180deg,#eef3fb 0%,#e4ecf8 100%);--h1:rgba(120,170,245,.55);--h2:rgba(140,185,248,.50);--h3:rgba(240,232,215,.9);--h4:rgba(70,135,235,.85)}
+.fx .g4{display:none}
+body[data-tone="light"] .fx .grain{mix-blend-mode:normal;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 .1  0 0 0 0 .17  0 0 0 0 .35  1.7 0 0 0 -.66'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");opacity:.32}
+body[data-tone="light"] .fx .dotsf{background:radial-gradient(circle,rgba(120,80,140,.26) 0 .8px,transparent 1.2px) 0 0/26px 26px}
+body[data-tone="light"] #panel .pnav small{opacity:.82}
+body[data-tone="light"] .color .hl>span{color:transparent;position:relative;background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.72) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px rgba(255,255,255,.95)}
+body[data-tone="light"] .color .hl>span::before{content:attr(data-t);position:absolute;left:0;top:.04em;color:rgba(40,90,190,.55);-webkit-text-stroke:0;filter:blur(12px);z-index:-1;pointer-events:none}
+body[data-tone="light"] .color .hl>span::after{content:attr(data-t);position:absolute;left:0;top:0;color:transparent;-webkit-text-stroke:1px rgba(40,80,160,.35);z-index:-1;pointer-events:none}
+
+/* flowing colour (light themes): soft blobs drift, brush-like ribbons sway behind the type */
+.fx .rib{display:none}
+body[data-tone="light"] .fx .rib{display:block;left:-12%;top:-12%;width:124%;height:124%;will-change:transform}
+.fx .rib svg{width:100%;height:100%;display:block;overflow:visible}
+.fx .ribA{animation:flowA 18s ease-in-out infinite alternate}
+.fx .ribB{animation:flowB 22s ease-in-out infinite alternate}
+.fx .ribC{animation:flowC 26s ease-in-out infinite alternate}
+@keyframes flowA{0%{transform:translate(-5%,3%) rotate(-1.6deg) scale(1)}50%{transform:translate(3%,-3%) rotate(1.2deg) scale(1.06)}100%{transform:translate(6%,2%) rotate(2deg) scale(1.02)}}
+@keyframes flowB{0%{transform:translate(6%,-2%) rotate(2deg) scale(1.02)}100%{transform:translate(-7%,4%) rotate(-2.4deg) scale(1.1)}}
+@keyframes flowC{0%{transform:translate(-6%,3%) scale(1)}100%{transform:translate(7%,-4%) scale(1.12)}}
+/* soft colour clouds: plain radial gradients (no blur filters), moved with transform only */
+body[data-tone="light"] .fx .glow{display:block;border-radius:0;filter:none;background:radial-gradient(closest-side,var(--c),transparent);will-change:transform,opacity}
+body[data-tone="light"] .fx .g1{--c:rgba(105,158,246,.55);width:56vw;height:38vw;left:26%;top:-18%;animation:cl1 13s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g2{--c:rgba(118,164,246,.5);width:36vw;height:30vw;right:-8%;bottom:-10%;animation:cl2 15s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g3{--c:rgba(255,211,112,.85);width:62vw;height:42vw;left:-18%;bottom:-20%;animation:cl3 14s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g4{--c:rgba(255,172,150,.7);width:36vw;height:26vw;left:20%;bottom:-8%;animation:cl4 17s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g5{--c:rgba(186,160,246,.75);width:42vw;height:30vw;left:58%;top:0%;animation:cl5 16s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g6{--c:rgba(150,232,212,.7);width:34vw;height:26vw;left:-8%;top:2%;animation:cl6 18s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g7{--c:rgba(255,228,140,.75);width:32vw;height:24vw;right:0%;top:34%;animation:cl7 15s ease-in-out infinite alternate}
+body[data-tone="light"] .fx .g8{--c:rgba(250,166,206,.6);width:32vw;height:24vw;left:42%;top:-8%;animation:cl8 19s ease-in-out infinite alternate}
+@keyframes cl1{0%{transform:translate(-8vw,2vw) scale(.9,1);opacity:.7}50%{transform:translate(10vw,8vw) scale(1.25,.95) rotate(8deg);opacity:1}100%{transform:translate(-2vw,-3vw) scale(1,1.2) rotate(-6deg);opacity:.8}}
+@keyframes cl2{0%{transform:translate(6vw,-8vw) scale(1.15,.9);opacity:.55}50%{transform:translate(-14vw,-3vw) scale(.9,1.2) rotate(-10deg);opacity:.9}100%{transform:translate(-4vw,6vw) scale(1.25,1);opacity:.65}}
+@keyframes cl3{0%{transform:translate(0,0) scale(1);opacity:.75}50%{transform:translate(16vw,-8vw) scale(1.25,1.05) rotate(10deg);opacity:1}100%{transform:translate(6vw,-14vw) scale(.9,1.2) rotate(-8deg);opacity:.8}}
+@keyframes cl4{0%{transform:translate(-6vw,2vw) scale(1,1);opacity:.5}50%{transform:translate(12vw,-6vw) scale(1.3,.9) rotate(14deg);opacity:1}100%{transform:translate(20vw,2vw) scale(.9,1.2);opacity:.6}}
+@keyframes cl5{0%{transform:translate(-12vw,4vw) scale(.9,1) rotate(0);opacity:.6}50%{transform:translate(4vw,-4vw) scale(1.2,1.1) rotate(12deg);opacity:1}100%{transform:translate(12vw,8vw) scale(1,.9) rotate(-10deg);opacity:.7}}
+@keyframes cl6{0%{transform:translate(0,0) scale(1);opacity:.6}50%{transform:translate(14vw,8vw) scale(1.3,1) rotate(-8deg);opacity:1}100%{transform:translate(6vw,16vw) scale(.9,1.25);opacity:.65}}
+@keyframes cl7{0%{transform:translate(8vw,-8vw) scale(1.1,.9);opacity:.5}50%{transform:translate(-10vw,4vw) scale(1,1.3) rotate(10deg);opacity:1}100%{transform:translate(-4vw,14vw) scale(1.2,1);opacity:.6}}
+@keyframes cl8{0%{transform:translate(-10vw,0) scale(1);opacity:.5}50%{transform:translate(8vw,10vw) scale(1.25,1) rotate(-12deg);opacity:.95}100%{transform:translate(16vw,2vw) scale(.9,1.2);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.fx .glow,.fx .rib{animation:none!important}}
+/* nav + icons in a deep navy so they belong to the same family as the headline */
+body[data-tone="light"].mode-color nav,body[data-tone="light"] .views button,body[data-tone="light"].mode-color #hint{color:#14254d}
+body[data-tone="light"] .views button.on{background:rgba(85,40,58,.1)}
+/* headline option B: deep-navy frosted glass */
+body[data-tone="light"][data-txt="navy"] .color .hl>span{background:none;color:var(--navy);-webkit-text-stroke:0}
+body[data-tone="light"][data-txt="navy"] .color .hl>span::before{color:rgba(255,255,255,.7);filter:blur(10px)}
+body[data-tone="light"][data-txt="navy"] .color .hl>span::after{color:rgba(255,255,255,.85);-webkit-text-stroke:max(2px,.16vw) rgba(255,255,255,.85)}
+
+/* one navy for all type and controls (taken from the nav) */
+body{--navy:#55283a;--navy2:#6b3b4e}
+body[data-tone="light"] #panel{color:var(--pn,var(--navy))}
+body[data-tone="light"] #panel .pk,body[data-tone="light"] #panel .pm,body[data-tone="light"] #panel .facts h4,body[data-tone="light"] #panel .vlink,body[data-tone="light"] #panel .vnote,body[data-tone="light"] #panel .pnav small,body[data-tone="light"] #panel .pnav button,body[data-tone="light"] #panel .award,body[data-tone="light"] #panel .kw,body[data-tone="light"] #panel .mail,body[data-tone="light"] #panel .facts li b,body[data-tone="light"] #panel .pin h2,body[data-tone="light"] #panel .pcol h2{color:var(--pn,var(--navy))}
+body[data-tone="light"] #panel .pin p,body[data-tone="light"] #panel .pcol p,body[data-tone="light"] #panel .facts li,body[data-tone="light"] #panel .tag{color:var(--pn2,var(--navy2))}
+body[data-tone="light"] #panel .facts li{border-top-color:rgba(var(--pnrgb,27,44,90),.2)}
+body[data-tone="light"] #panel .tag{border-color:rgba(var(--pnrgb,27,44,90),.3)}
+body[data-tone="light"] #panel .pnav{border-top-color:rgba(var(--pnrgb,27,44,90),.22)}
+body[data-tone="light"] #panel .pnav .ar{border-color:rgba(var(--pnrgb,27,44,90),.4)}
+body[data-tone="light"] #panel .btn{background:var(--pn,var(--navy));color:#fff}
+body[data-tone="light"] #panel #copyBtn{background:transparent;border-color:rgba(var(--pnrgb,27,44,90),.45)!important;color:var(--pn,var(--navy))}
+body[data-tone="light"] #panel ~ .close{color:var(--pn,var(--navy));background:rgba(var(--pnrgb,27,44,90),.1)}
+body[data-tone="light"] #panel ~ .close:hover{background:rgba(var(--pnrgb,27,44,90),.18)}
+body[data-tone="light"] #list,body[data-tone="light"] .lfilt button,body[data-tone="light"] .lmeta,body[data-tone="light"] .lrole{color:var(--navy)}
+body[data-tone="light"] .lfilt button{border-color:rgba(85,40,58,.32)}
+body[data-tone="light"] .lfilt button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+body[data-tone="light"].mode-color nav,body[data-tone="light"] .views button,body[data-tone="light"].mode-color #hint{color:var(--navy)}
+body[data-tone="light"] .views button.on{background:rgba(85,40,58,.12)}
+#chip:not(.ring){color:var(--navy)}
+body[data-tone="light"] .color .base{color:var(--navy);opacity:1}
+/* frosted-glass headline */
+/* list view: a catalogue of thumbnails */
+#list{position:fixed;inset:0;z-index:50;overflow:auto;display:none;color:#121212;
+  background:transparent}
+body.view-list .layer .card,body.view-list .layer .hl,body.view-list .layer .meta,body.view-list .layer .base,body.view-list .layer .tg{visibility:hidden}
+body.view-list #list{display:block;animation:lfade .45s ease both}
+@keyframes lfade{from{opacity:0}to{opacity:1}}
+body.view-list #hint,body.view-list #chip{opacity:0!important}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(220px,22vw),1fr));gap:max(18px,2vw) max(14px,1.6vw);padding:max(14px,1.4vw) max(22px,8vw) 60px}
+.lhead{padding:max(84px,9vw) max(22px,8vw) 0}
+.lfilt{display:flex;flex-wrap:wrap;gap:8px 10px;margin-bottom:max(24px,2.4vw)}
+.lfilt button{font:600 max(11px,.8vw)/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:max(9px,.7vw) max(15px,1.2vw);border:1.5px solid rgba(18,18,18,.28);border-radius:999px;background:transparent;color:#121212;cursor:pointer;opacity:.7;transition:all .2s}
+.lfilt button:hover{opacity:1}
+.lfilt button.on{background:#121212;color:#f3f1ee;border-color:#121212;opacity:1}
+.lit{cursor:pointer;display:block}
+.lth{aspect-ratio:16/9;border-radius:4px;overflow:hidden;position:relative;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.lth img,.lth video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lit:hover .lth{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.lmeta{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font:500 max(10px,.85vw)/1.25 var(--sans);letter-spacing:-.01em}
+.lmeta span{opacity:.82;white-space:nowrap}
+.lrole{font:400 max(9px,.7vw)/1.3 var(--sans);opacity:.88;margin-top:3px}
+
+/* ---------- cursor chip & hint ---------- */
+#chip{position:fixed;z-index:70;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap}
+#chip.ring{display:flex;align-items:center;justify-content:center;padding:0;width:max(24px,2.7vw);height:max(24px,2.7vw);border-radius:50%;background:var(--acc);color:var(--ai);font:600 max(5.5px,.5vw)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase}
+#chip.ring.enter{background:var(--acc2);color:var(--ai2);letter-spacing:.08em;animation:pulse 1.5s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accrgb),.7)}100%{box-shadow:0 0 0 max(12px,1.5vw) rgba(var(--accrgb),0)}}
+#chip:not(.ring){padding:max(4px,.5vw) max(8px,.9vw);border-radius:max(6px,.7vw);background:var(--acc2);color:var(--ai2);text-transform:uppercase;letter-spacing:.08em;font:500 max(8px,.72vw)/1 var(--sans);box-shadow:none}
+#hint{position:fixed;z-index:55;left:50%;bottom:54px;transform:translateX(-50%);font:500 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
+.mode-sketch #hint{color:var(--graphite)}.mode-color #hint{color:#121212}
+
+/* ---------- panel (project / about / contact) ---------- */
+#panel{position:fixed;inset:0;z-index:80;background:linear-gradient(160deg,#ecebe7 0%,#dcdad5 55%,#c9c7c2 100%);color:#121212;opacity:0;pointer-events:none;transition:opacity .45s;overflow:auto;user-select:text;-webkit-user-select:text}
+#panel.open{opacity:1;pointer-events:auto}
+.pin{min-height:100%;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,80px);padding:clamp(80px,12vh,120px) clamp(22px,5vw,72px) 60px;align-items:center;max-width:1400px;margin:0 auto}
+.pin.solo{grid-template-columns:1fr;max-width:820px}
+.pk{font:600 12px/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--glow);margin-bottom:16px}
+.pin h2{font:400 clamp(44px,6.4vw,92px)/.98 var(--serif);letter-spacing:-.01em;margin-bottom:22px;text-wrap:balance}
+.pm{display:flex;gap:16px;flex-wrap:wrap;color:#b9a99e;font-size:14px;letter-spacing:.05em;margin-bottom:22px}
+.pin p{font-size:18px;line-height:1.6;color:#e3d5c9;margin-bottom:18px;max-width:560px}
+.pin .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pin .tag{font-size:12px;padding:6px 13px;border:1px solid #4a3737;border-radius:999px;color:#c9b9ad}
+.pin .award{color:var(--glow);font-size:14px;margin:6px 0 10px}
+.pmedia{position:relative;aspect-ratio:16/11;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.pmedia svg,.pmedia img,.pmedia video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pmedia .note{position:absolute;left:16px;bottom:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,244,232,.8)}
+.close{position:fixed;z-index:90;top:20px;right:clamp(18px,3vw,44px);font:600 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--cream);border:1.5px solid rgba(255,244,232,.6);border-radius:999px;padding:10px 16px;background:transparent;cursor:pointer;display:none}
+#panel.open ~ .close{display:block}
+.facts h4{font:600 12px/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--glow);margin:0 0 12px}
+.facts ul{list-style:none;margin-bottom:26px}
+.facts li{padding:10px 0;border-top:1px solid #3a2b2b;color:#d8c9bd;font-size:15px;line-height:1.5}
+.facts li b{color:var(--cream);font-weight:500}
+.facts li:has(details.ew){padding:0}
+details.ew summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:10px 0}
+details.ew summary::-webkit-details-marker{display:none}
+details.ew summary::after{content:"";flex:none;width:7px;height:7px;margin:7px 2px 0 auto;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .25s;opacity:.7}
+details.ew[open] summary::after{transform:rotate(-135deg);margin-top:11px}
+details.ew .ewp{padding:0 28px 12px 0;font-size:14px;opacity:.85}
+.btn{display:inline-block;margin-top:6px;padding:14px 26px;border-radius:999px;background:var(--accent);color:#fff;font:600 15px/1 var(--sans);text-decoration:none;border:0;cursor:pointer}
+.mail{font:500 clamp(24px,3.4vw,44px)/1.15 var(--sans);letter-spacing:-.02em;margin:10px 0 30px;word-break:break-word}
+.pin.contact{max-width:1040px;text-align:center}
+.pin.contact h2{margin-left:auto;margin-right:auto;font-size:clamp(38px,5.4vw,78px)}
+.pin.contact p{margin-left:auto;margin-right:auto;max-width:640px}
+.crow{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.crow .btn{margin-top:0}
+body #panel .btn.ghost{position:relative;overflow:hidden;min-width:170px;background:transparent;color:var(--pn,#121212);border:1.5px solid rgba(var(--pnrgb,18,18,18),.45)}
+body #panel .btn.ghost span{position:relative;z-index:1}
+body #panel .btn.ghost::before{content:"";position:absolute;inset:0;background:rgba(var(--pnrgb,18,18,18),.16);transform:scaleX(0);transform-origin:left center}
+body #panel .btn.ghost.copied{cursor:default}
+body #panel .btn.ghost.copied::before{transform:scaleX(1);animation:drainbar 3.5s linear forwards}
+@keyframes drainbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+
+/* light detail pages */
+#panel .pk{color:#121212;opacity:.82;letter-spacing:.2em}
+#panel .pm{color:#121212;opacity:.88}
+#panel .pin p,#panel .pcol p{color:#222}
+#panel .pin h2,#panel .pcol h2{font-family:var(--sans);font-weight:500;letter-spacing:-.04em}
+#panel .tag{border-color:rgba(18,18,18,.25);color:#222}
+#panel .award{color:#121212}
+#panel .facts h4{color:#121212;opacity:.82}
+#panel .facts li{border-top-color:rgba(18,18,18,.15);color:#222}
+#panel .facts li b{color:#000}
+#panel .btn{background:#121212;color:#fff}
+#panel #copyBtn{border-color:rgba(18,18,18,.4)!important;color:#121212}
+.close{color:#121212;border:0;background:rgba(18,18,18,.08);width:max(36px,2.6vw);height:max(36px,2.6vw);padding:max(9px,.7vw);border-radius:50%;transition:background .2s}
+.close:hover{background:rgba(18,18,18,.16)}
+#panel.open ~ .close{display:block}
+.pcol{max-width:1100px;margin:0 auto;padding:clamp(76px,10vh,110px) clamp(18px,4vw,56px) 90px}
+.pcol .pk{font:600 12px/1 var(--sans);text-transform:uppercase;margin-bottom:18px}
+.pcol h2{font-size:clamp(34px,4.6vw,64px);line-height:1;margin:26px 0 16px}
+.pcol p{font-size:clamp(16px,1.45vw,22px);line-height:1.6;max-width:none;margin-bottom:16px;text-align:justify;text-justify:inter-word;hyphens:manual;-webkit-hyphens:manual}
+.kw{display:flex;flex-wrap:wrap;gap:4px 0;margin:6px 0 22px;font:500 clamp(18px,1.9vw,28px)/1.25 var(--sans);letter-spacing:-.025em}
+.kw span+span::before{content:"/";margin:0 .6em;opacity:.5}
+.pcol .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pcol .tag{font-size:12px;padding:6px 13px;border:1px solid rgba(18,18,18,.25);border-radius:999px;color:#222}
+.pcol .award{font-size:14px;margin:6px 0 10px}
+.vwrap{position:relative;width:100%;aspect-ratio:16/9;background:#d9d9d9;overflow:hidden}
+.vwrap iframe,.vwrap video,.vwrap img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.pair{display:flex;gap:max(18px,2.2vw);justify-content:center;align-items:flex-start}
+.pair figure{margin:0;flex:0 0 auto}
+.pair figcaption{font:600 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px;opacity:.82}
+.pair .pf{position:relative;height:min(76vh,820px);aspect-ratio:9/16;background:#d9d9d9;overflow:hidden;border-radius:6px}
+.pair video,.pair iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+@media (max-width:760px){.pair{flex-direction:column;align-items:center}.pair .pf{height:auto;width:min(86vw,420px)}}
+.duo{display:grid;grid-template-columns:81fr 256fr;gap:max(12px,1.4vw);margin-top:44px;align-items:start}
+.duo .df{position:relative;overflow:hidden;border-radius:6px;background:transparent;width:100%;isolation:isolate}
+.duo .df.a{aspect-ratio:9/16}.duo .df.b{aspect-ratio:16/9}
+.duo iframe{position:absolute;left:-2px;top:-2px;width:calc(100% + 4px);height:calc(100% + 4px);border:0;display:block;opacity:0;transition:opacity .6s ease}
+.duo iframe.on{opacity:1}
+@media (max-width:760px){.duo{grid-template-columns:1fr}.duo .df.a{max-width:60%;margin:0 auto}}
+/* internship timeline page */
+.pcol.tl .tparent{font:500 clamp(16px,1.6vw,22px)/1.3 var(--sans);letter-spacing:-.02em;opacity:.8;margin:0 0 14px}
+.pcol.tl h2{font-size:clamp(30px,3.8vw,54px);line-height:1.04;margin:10px 0 10px;max-width:16em}
+.ttag{font:600 10.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;font-style:normal;padding:5px 10px;border:1px solid rgba(var(--pnrgb),.55);border-radius:999px;color:var(--pn);white-space:nowrap}
+.tline{position:relative;margin-top:48px}
+.tnode::before,.tnode::after{content:"";position:absolute;left:19px;top:44px;border-radius:3px}
+.tnode::before{bottom:4px;width:0;border-left:1.5px solid rgba(var(--pnrgb),.22)}
+.tnode:last-child::before{bottom:clamp(44px,6vw,80px)}
+.tnode::after{left:18px;width:3px;height:var(--f,0px);background:linear-gradient(180deg,#1c6fdb,#5aa8f0);box-shadow:0 0 10px rgba(28,111,219,.45);animation:tbreath 3.6s ease-in-out infinite}
+@keyframes tbreath{0%,100%{opacity:.78;box-shadow:0 0 6px rgba(28,111,219,.3)}50%{opacity:1;box-shadow:0 0 16px rgba(28,111,219,.6)}}
+.tnode{position:relative;display:grid;grid-template-columns:40px 1fr;column-gap:clamp(18px,2.6vw,38px);padding-bottom:clamp(44px,6vw,80px)}
+.tdot{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(var(--pnrgb),.4);background:transparent;display:grid;place-items:center;font:600 12px/1 var(--sans);letter-spacing:.06em;color:var(--pn);transition:background .5s,color .5s,border-color .5s}
+.tdot.on{background:#1c6fdb;border-color:#1c6fdb;color:#fff}
+.tdot.cur::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid rgba(28,111,219,.5);animation:tpulse 2.8s ease-in-out infinite}
+@keyframes tpulse{0%{transform:scale(.85);opacity:.9}70%,100%{transform:scale(1.35);opacity:0}}
+.tbody h3{font:500 clamp(24px,2.7vw,38px)/1.1 var(--sans);letter-spacing:-.035em;margin:5px 0 12px;color:var(--pn);opacity:.55;transition:opacity .6s}
+.tnode.on .tbody h3{opacity:1}
+.tbody{--fs:clamp(15px,1.3vw,19px);--tw:calc(var(--fs)*46)}
+.pcol .tbody p{font-size:var(--fs);margin-bottom:14px;max-width:var(--tw);text-align:justify;hyphens:none}
+.pcol .tbody p.tmine{color:var(--pn2)}
+.tskills{max-width:var(--tw);display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 24px}
+.tfigs{max-width:var(--tw);display:flex;flex-wrap:wrap;gap:clamp(14px,1.8vw,26px);align-items:flex-start}
+.tfig{margin:0}
+.tfig.tpair{flex:1 1 0;min-width:0}
+.tfig.tsolo{flex:0 0 calc((100% - clamp(14px,1.8vw,26px))/2)}
+.tfig img{display:block;width:100%;height:auto;border-radius:0;background:rgba(var(--pnrgb),.06)}
+.tfig figcaption{margin-top:10px;font:500 13px/1.4 var(--sans);letter-spacing:.02em;color:var(--pn2)}
+.tlearn{max-width:var(--tw);margin-top:30px;border-top:1px solid rgba(var(--pnrgb),.25)}
+.tlearn summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 0;font:500 clamp(17px,1.6vw,22px)/1.2 var(--sans);letter-spacing:-.02em;color:var(--pn)}
+.tlearn summary::-webkit-details-marker{display:none}
+.tlearn summary::after{content:"";width:9px;height:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .3s;margin-left:2px}
+.tlearn[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.tlp{display:grid;gap:34px;padding:8px 0 12px}
+.tfig.tfull{flex:0 0 100%}
+.tlq .tfigs{margin-top:14px}
+.tlq .tkey{display:inline-block;margin-bottom:10px;background:#1c6fdb;border-color:#1c6fdb;color:#fff}
+.tlp h4{font:600 clamp(16px,1.4vw,19px)/1.3 var(--sans);margin:0 0 8px;color:var(--pn)}
+.pcol .tlp p{margin:0;font-size:var(--fs);max-width:var(--tw);opacity:.85;text-align:justify}
+@media (prefers-reduced-motion:reduce){.tnode::after,.tdot.cur::after{animation:none}}
+@media (max-width:760px){.tnode{grid-template-columns:30px 1fr;column-gap:14px}.tdot{width:30px;height:30px;font-size:10px}.tnode::before,.tnode::after{top:34px;left:14px}.tnode::after{left:13px}.tfig.tpair,.tfig.tsolo{flex:1 1 100%}}
+.vgap{height:34px}
+.vnote{display:block;margin-top:12px;font:600 12px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#121212;opacity:.92}
+.vwrap .note{position:absolute;left:16px;bottom:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.vlink{display:inline-block;margin-top:12px;font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#121212;opacity:.92;text-decoration:none}
+.vlink:hover{opacity:1}
+.ppages{display:flex;flex-direction:column;gap:clamp(18px,2vw,30px);margin-top:44px}
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:56px;padding:22px 0 8px;border-top:1px solid rgba(18,18,18,.18)}
+.pnav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;font:500 clamp(15px,1.4vw,20px)/1.2 var(--sans);letter-spacing:-.02em;color:#121212;opacity:.95;transition:opacity .2s}
+.pnav button:hover{opacity:1}
+.pnav .ar{width:44px;height:44px;border:1.5px solid rgba(18,18,18,.35);border-radius:50%;display:grid;place-items:center;flex:none;font-size:18px}
+.pnav .nx{flex-direction:row-reverse;text-align:right}
+.pnav small{display:block;font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;opacity:.82;margin-bottom:6px}
+.pfig{margin:0}
+.pcol .pfig p.pcap{margin:12px 0 0}
+.ppage{display:block;width:100%;height:auto;background:#d9d9d9}
+.ppage{aspect-ratio:16/9}
+.ppage[src*='repeat-storyboard']{aspect-ratio:2000/1297;background:transparent}
+
+/* About: always one screen tall on landscape screens; --k is set by fitAbout() so everything shrinks together until it fits */
+@media (min-width:821px){
+.pin.about{--k:1;height:100%;min-height:0;box-sizing:border-box;padding-top:clamp(56px,9vh,100px);padding-bottom:clamp(20px,4vh,48px)}
+.pin.about .abl{align-self:start;display:flex;flex-direction:column;justify-content:flex-start;gap:calc(36px*var(--k))}
+.pin.about .abp p:last-child{margin-bottom:0}
+.pin.about .facts{align-self:start}
+.pin.about h2{font-size:calc(clamp(40px,min(7.8vw,13.5vh),138px)*var(--k)*var(--tk,1));margin-bottom:calc(22px*var(--k))}
+.pin.about .pk{margin-bottom:calc(16px*var(--k))}
+.pin.about p{font-size:calc(20px*var(--k));margin-bottom:calc(18px*var(--k))}
+.pin.about .facts h4{margin-bottom:calc(12px*var(--k))}
+.pin.about .facts ul{margin-bottom:calc(26px*var(--k))}
+.pin.about .facts li{font-size:calc(15px*var(--k));padding-top:calc(10px*var(--k));padding-bottom:calc(10px*var(--k))}
+.pin.about .facts li:has(details.ew){padding:0}
+.pin.about details.ew summary{padding:calc(10px*var(--k)) 0}
+.pin.about details.ew .ewp{font-size:calc(14px*var(--k));padding-bottom:calc(12px*var(--k))}
+}
+
+@media (max-width:820px){
+  .pin{grid-template-columns:1fr}
+  nav li:not(.flip){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+
+<body data-bg="5" data-tone="light" data-txt="navy" class="mode-sketch">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="pdots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".7" fill="rgba(70,64,58,.2)"/></pattern>
+  <filter id="wobS" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.012" numOctaves="3" seed="7" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="12" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.07 0.09" numOctaves="2" seed="21" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="4.5" xChannelSelector="G" yChannelSelector="R"/>
+  </filter>
+  <filter id="wobT" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8"/>
+  </filter>
+</defs></svg>
+
+<div id="stage"></div>
+
+<nav>
+  <div class="brand" id="brand"></div>
+  <div class="navr">
+    <ul>
+      <li id="nAbout">About</li>
+      <li id="nContact">Contact</li>
+    </ul>
+    <div class="views" role="group" aria-label="View">
+      <button id="vGrid" class="on" aria-label="Spread view" title="Spread"><svg viewBox="0 0 20 20" width="100%" height="100%"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg></button>
+      <button id="vList" aria-label="List view" title="List"><svg viewBox="0 0 20 20" width="100%" height="100%"><circle cx="3.2" cy="4.5" r="1.4"/><circle cx="3.2" cy="10" r="1.4"/><circle cx="3.2" cy="15.5" r="1.4"/><rect x="7" y="3.6" width="11" height="1.8" rx=".9"/><rect x="7" y="9.1" width="11" height="1.8" rx=".9"/><rect x="7" y="14.6" width="11" height="1.8" rx=".9"/></svg></button>
+    </div>
+  </div>
+</nav>
+<div id="list"></div>
+
+<div id="chip" class="ring">0%</div>
+<div id="hint" hidden>Move your mouse · scroll or drag to browse · click a card · click empty space to flip sketch ⇄ color</div>
+<div id="panel"></div>
+<button class="close" id="closeBtn" aria-label="Close"><svg viewBox="0 0 20 20" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></button>
+
+
+<script>
+/* ===================================================================
+   ✏️  EDIT HERE — all the words on the site live in this one block.
+   Change the text between the quote marks. Don't delete the commas
+   or the quote marks themselves.
+
+   Project images: put the file next to this page and write its name
+   in  cover: "my-image.jpg"   (or  video: "my-video.mp4").
+   Leave "" to keep the drawn placeholder.
+   =================================================================== */
+const SITE = {
+  name: "Jiayi Liang",
+  headline: ["Jiayi Liang", "Personal", "Portfolio."],
+  tagline:  ["From sketch", "to finished work.", "Click anywhere."],
+  meta:     ["MFA Motion Media<br>SCAD Atlanta", "Selected Works<br>2024 — 2026"],
+  baseline: "MFA Motion Media · SCAD Atlanta",
+
+  projects: [
+    {
+      title: "Formmixer", cats: ["3D"],
+      year: "2025",
+      role: "Game & Motion Designer · Solo project",
+      blurb: "In today's smartphone market, design homogeneity has become increasingly prominent: rectangular screens, minimal bezels, similar haptic feedback and standardized appearances have become the norm. To explore this, I designed an interactive game that offers a variety of smart device components, letting players freely assemble and customize their own unique devices. The project reflects on the limits of mainstream electronic product design and opens a speculative window for reimagining diversity within everyday technology.",
+      keywords: ["Homogenization", "Sensory deprivation", "Customizable devices"],
+      tags: ["Blender", "Figma", "Final Cut Pro", "Photoshop"],
+      award: "", theme: "blue", cover: "assets/formmixer-1.jpg", vimeo: "1109303677", vimeoLink: "https://vimeo.com/1109303677",
+      pages: [
+        {src:"assets/formmixer-2.jpg", label:"Inspiration & research", cap:"The project starts from the sensory homogenization of today's smart devices. A 198-person questionnaire asked about vibration feedback and sensory diversity, alongside research on sensory deprivation effects."},
+        {src:"assets/formmixer-3.jpg", label:"Concept & prototype", cap:"A flowchart, a user portrait and a seven-page prototype, plus a sensory scoring system that rates each device across haptic, visual, auditory and olfactory feedback."},
+        {src:"assets/formmixer-4.jpg", label:"Visual system & game interface", cap:"Logo, colour, fonts and 65 icons designed in Figma, applied across the modelling, customize, collection and scoreboard screens."},
+        {src:"assets/formmixer-5.jpg", label:"Game trailer", cap:"20 human and device models were built and animated in Blender, then composited with the 2D game interface in Final Cut Pro as an interactive demonstration."}
+      ], video: ""
+    },
+    {
+      title: "Subscription Overload", cats: ["Film"],
+      year: "2025",
+      role: "Narrative Video Designer · Solo project",
+      blurb: "I observed how everyday subscriptions quietly drift into excess, pressuring our choices and redefining ownership itself. Through a mixed-reality narrative video, this project takes an extreme view of a subscription-driven future where every aspect of life requires renewal. By exaggerating this logic, it critiques the growing irrationality of subscription culture today.",
+      keywords: ["Subscription fatigue", "Ownership", "Mixed-reality narrative"],
+      tags: ["After Effects", "Blender", "Figma", "Final Cut Pro", "Photoshop"],
+      award: "", theme: "pink", cover: "assets/so-1.jpg", vimeo: "1149291767", vimeoLink: "https://vimeo.com/1149291767", pages: [
+        {src:"assets/so-2.jpg", label:"Inspiration & research", cap:"A free trial that quietly auto-renewed started the question. I signed up for 17 services and tracked the 218 emails that arrived between March and July 2025 to see what drives subscription fatigue."},
+        {src:"assets/so-3.jpg", label:"Concept, UI & making process", cap:"A speculative, first-person scenario with an interactive interface for rooms and items, built and edited across Blender, After Effects and Final Cut Pro."},
+        {src:"assets/so-4.jpg", label:"Elements & storyboard", cap:"Neon subscription-tag graphics and a six-part storyboard that follows a character through a home where everything carries a renewal prompt."},
+        {src:"assets/so-5.jpg", label:"Outcome", cap:"Stills from the final mixed-reality film, where 2D and 3D interface layers sit over real hands and real spaces and build up into overload."}
+      ], video: ""
+    },
+    {
+      title: "Aura Index", cats: ["Installation"],
+      year: "2026",
+      role: "Interactive Installation & Space Designer · Solo project",
+      blurb: "In the digital age, social attraction is widely perceived yet difficult to define or measure. This project explores whether aura can be classified and made perceptible through design. Using an interactive imaging installation, participants' facial and bodily signals are processed through fuzzy evaluation to generate an aura category, which is translated into a corresponding coffee flavor, materializing abstract social traits through taste and aroma.",
+      keywords: ["Aura farming", "Social attraction", "Aura to flavor"],
+      tags: ["Blender", "Final Cut Pro", "Photoshop", "Procreate", "TouchDesigner"],
+      award: "", theme: "brown", cover: "assets/aura-1.jpg", vimeo: "1160955765", vimeoLink: "https://vimeo.com/1160955765",
+      pages: [
+        {src:"assets/aura-2.jpg", label:"Inspiration & research", cap:"Starting from Aura Farming, I interviewed people about what makes someone feel attractive, studied public-figure examples, and looked at coffee as a sensory medium."},
+        {src:"assets/aura-3.jpg", label:"Mapping", cap:"Visible signals such as eye contact, smile and body movement are translated into aura types, and each type is matched to a coffee flavour profile."},
+        {src:"assets/aura-4.jpg", label:"Concept & sketches", cap:"A fuzzy comprehensive evaluation turns facial and body signals into an aura score with four flavour tiers, supported by spatial sketches, capsule material design and a visitor storyboard."},
+        {src:"assets/aura-5.jpg", label:"Interaction & making process", cap:"A six-step flow from entry and facial capture to data processing, aura quantification, flavour mapping and the physical capsule, with the making process behind each step."},
+        {src:"assets/aura-6.jpg", label:"Spatial design", cap:"A circular installation space modelled in Blender, with neon signage, a screen wall and a capsule display."},
+        {src:"assets/aura-7.jpg", label:"Final work", cap:"A sustained gaze starts the system, an open palm confirms, and the resulting aura score becomes a coffee capsule handed to the participant."}
+      ], video: ""
+    },
+    {
+      title: "On the Table", cats: ["3D"],
+      year: "2026",
+      role: "Interactive Game Designer · Solo project",
+      blurb: "In contemporary information environments, personal judgment is gradually shaped through repeated encounters with aligned perspectives. To explore this condition, I designed an interactive game in which players make a series of directional choices across multiple topics. The project reveals how subjective decisions gradually reinforce perspectives and construct individualized versions of reality.",
+      keywords: ["Subjective judgment", "Perceived reality", "Information bubbles"],
+      tags: ["Blender", "Figma", "Final Cut Pro", "Photoshop"],
+      award: "", theme: "lilac", cover: "assets/otb-cover-1.jpg", vimeo: "1160423696", vimeoLink: "https://vimeo.com/1160423696", pages: [
+        {src:"assets/otb-research-1.jpg", label:"Inspiration & research", cap:"Inspired by the multi-ending game Death and Taxes. A timeline from newspapers to algorithmic feeds shows how judgment is shaped by repeated, aligned information."},
+        {src:"assets/otb-concept-1.jpg", label:"Concept & prototype", cap:"A rule-based game system with a flowchart, user portraits and a five-screen prototype. Fish stand for information, and cooking or discarding them is the player's choice."},
+        {src:"assets/otb-elements-1.jpg", label:"Elements & game interface", cap:"A tendency system tracks topic commitment and direction consistency across rounds. The logo, colours, custom typeface and 5 icons were designed in Figma."},
+        {src:"assets/otb-trailer-1.jpg", label:"Game trailer", cap:"17 models with multiple render materials were built and lit in Blender to make a small-scale space, shown here with the making process and the topic cards."},
+        {src:"assets/otb-outcome-1.jpg", label:"Outcome", cap:"Final frames from the trailer, edited in Final Cut Pro, showing the selection, feedback and reselection loop."}
+      ], video: ""
+    },
+    {
+      title: "Goldfish", cats: ["AI"],
+      year: "2026",
+      role: "Interactive Designer · AI-assisted · Solo project",
+      blurb: "A small interactive poster, made as a quick experiment with AI-assisted coding. I drew the storyboard and set the art direction, a flat light-blue pond with goldfish, then built it in p5.js with AI help. Moving the cursor stirs ripples that reveal pencil line-art underneath, and a click flips the whole scene between colour and sketch.",
+      keywords: ["Interactive poster", "Colour and sketch", "Ripples"],
+      tags: ["AI-assisted", "p5.js", "Procreate"],
+      theme: "pond", cover: "assets/goldenfish-cover.jpg", video: "",
+      vimeo: "1250508961", vimeoLink: "https://vimeo.com/1250508961?fl=tl&fe=ec",
+    duo: ["sketches/pond-portrait.html","sketches/pond-landscape.html"],
+    pages: [
+        {src:"assets/goldfish-process.jpg", label:"Storyboard & making process", cap:"The storyboard and four steps of how the pond was made: a flat light-blue look, ripples that feel like water, a hand-drawn sketch mode, and a click that flips the whole scene. Drawn in Procreate, built with AI help in p5.js"}
+    ]
+    },
+    {
+      title: "REPEAT", cats: ["3D", "AI"],
+      year: "2026",
+      role: "Director & Animator · AI-assisted · Solo project",
+      blurb: "REPEAT is a one-minute experimental short that applies Noam Chomsky's Propaganda Model to the idol economy. Following a fan from a spinning CD into the idol's eye and back, the film asks how profit, peer pressure and manufactured rivalry shape what we love, and how we are taught to keep buying it. Images loop, fans multiply, and the loop closes on the fan's own eyes.",
+      keywords: ["Propaganda Model", "Idol economy", "Experimental animation"],
+      tags: ["AI-assisted", "Blender", "Procreate", "After Effects"],
+      theme: "repeat", cover: "assets/repeat-cover.jpg", video: "",
+      vimeo: "1250961796", vimeoLink: "https://vimeo.com/1250961796",
+      pages: [
+        {src:"assets/repeat-process.jpg", label:"Reference, storyboard & making process", cap:"Pop art and Kusama references, the storyboard, and five steps from plain 3D to the final mixed-media cut: style, character, background, audience and After Effects."},
+        {src:"assets/repeat-outcome.jpg", label:"Outcome", cap:"Stills from the final one-minute film: the manufactured idol, the filter subtitles, and the closing eye with CD patterns."}
+      ]
+    },
+    {
+      title: "Shanghai Xiaodu Technology Co., Ltd., Beijing Branch", cats: ["Internship"],
+      year: "2024", role: "Visual Design Intern",
+      parent: "A Baidu, Inc. company", dept: "User Experience Department", period: "Jul 6 — Sep 6, 2024",
+      blurb: "A two-month visual design internship in the User Experience Department. The projects I was given in those two months were for the IoT (smart home) business, and they happened to be marketing visuals; the role itself was visual design. I made printed flyers and promotional images for phones. The work below is grouped by the category it belongs to, and for each piece I note what I did.",
+      keywords: ["Visual design", "3D modeling", "Layout and type"],
+      tags: [],
+      theme: "baidu", cover: "assets/xiaodu-cover.jpg", video: "",
+      timeline: [
+        { n: "01", title: "Single-product extension", skills: ["Responding to feedback"],
+          intro: "Two promotional images for the Autumn Home Festival campaign, one for a bathroom heater and one for a smart bed.",
+          mine: "<b>Independent.</b> I did the whole piece myself: building the 3D scene, designing the type, and laying it out in Photoshop.",
+          items: [
+            { src: "assets/xiaodu-bath.jpg", label: "Bathroom heater" },
+            { src: "assets/xiaodu-bed.jpg", label: "Smart bed" }
+          ],
+          learn: { title: "Process and what I learned", points: [
+            { h: "Modeling in Blender", p: "I built both scenes myself in Blender, from the whole set down to the small props.", cols: 2,
+              figs: [ { src: "assets/xiaodu-model-bath.jpg", label: "Bathroom heater", ar: "3024/1770" }, { src: "assets/xiaodu-model-bed.jpg", label: "Smart bed", ar: "3024/1770" } ] },
+            { key: true, h: "Fewer light sources", p: "When I first built the smart bed scene, I placed a lot of glowing objects around the bed as light sources, and the image felt scattered. My mentor told me not to use too many light sources. I cut them back to what you see now, and I also removed many of the small firefly-like lights. I think my mentor was right: when a picture has too many light sources, it loses focus." },
+            { h: "Final renders", p: "The finished renders, before any editing. This is where Photoshop comes in.", cols: 2,
+              figs: [ { src: "assets/xiaodu-render-bath.jpg", ar: "9/16", label: "Bathroom heater" }, { src: "assets/xiaodu-render-bed.jpg", ar: "9/16", label: "Smart bed" } ] },
+            { key: true, h: "A colour-block pass for Photoshop", p: "Besides the final image, I rendered a second version with Blender's Workbench render engine, set to give every object its own random colour, so each object becomes a flat block of colour. In Photoshop I could then select an object's area straight from its block, and colour-correct or edit just that area without masking it by hand.", cols: 2,
+              figs: [ { src: "assets/xiaodu-blocks-bath.jpg", ar: "9/16", label: "Bathroom heater" }, { src: "assets/xiaodu-blocks-bed.jpg", ar: "9/16", label: "Smart bed" } ] },
+            { h: "Editing in Photoshop", p: "After rendering, I did the colour work, light adjustments and layout in Photoshop.", cols: 1,
+              figs: [ { src: "assets/xiaodu-ps.jpg", ar: "2000/1167", label: "Photoshop file for the two posters" } ] },
+            { key: true, h: "Shaping light with a grey Soft Light layer", p: "For a non-destructive dodge and burn, I add a new layer filled with grey #808080 and set its blend mode to Soft Light, then clip it to the area I want to change with a clipping mask. Painting black with a soft, low-opacity, feathered brush darkens that area, and painting white brightens it. I adjust the brush opacity and feathering until the light looks natural, and the original image is never touched." },
+            { key: true, h: "Using Photoshop's built-in AI early", p: "I started using Photoshop's built-in AI early, during this internship in 2024, and I used it in several different places, not just one. For example, in the first bathroom heater image, the HDR environment texture I used for the world background left a dark line across the scene. I had not fixed it in Blender, so I removed it directly in Photoshop with the AI." },
+            { key: true, h: "Brighter in front, darker in the back", p: "In the smart bed image, I made the grass near the camera brighter and the grass farther away darker. Light falling off with distance is what gives the picture a sense of space." },
+            { key: true, h: "Choosing a Chinese typeface", p: "Chinese characters are built from horizontal and vertical strokes. For promotional text, I choose a typeface with an even stroke weight, where the horizontal and vertical strokes are about the same thickness. If the horizontals are thick and the verticals thin, or the other way around, the characters become harder to recognize." }
+          ] } },
+
+        { n: "02", title: "Promotional flyer", skills: ["Teamwork", "Communication"],
+          intro: "A two-page flyer to be printed, for the 9,999 yuan whole-home smart package.",
+          mine: "The main visual, the smart home room on the first page, and its 3D model were not made by me. Everything else was: the effects and reflections, and all of the layout.",
+          items: [
+            { src: "assets/xiaodu-flyer-1.jpg", label: "Page 1" },
+            { src: "assets/xiaodu-flyer-2.jpg", label: "Page 2" }
+          ],
+          learn: { title: "Process", points: [
+            { h: "Photoshop file", p: "Set up for print: A4 size (2480 × 3508 px) at 300 ppi, in CMYK colour mode.", cols: 1,
+              figs: [ { src: "assets/xiaodu-ps-flyer.jpg", ar: "2000/1159", label: "Photoshop file" } ] },
+            { h: "Preparing the images", p: "Every image I received had to be processed before it could go on the flyer. I colour-graded each one in Photoshop so that all of them matched the overall tone of the page." },
+            { h: "Page 1: the three panels at the bottom", p: "These three panels are my own work. I collected source material and composed each panel myself, then colour-graded them to fit the page. The main visual, the smart home room, was provided to me." },
+            { h: "Page 2: the product images", p: "For the product images, such as the Xiaodu smart control screen Air, I placed each product into the existing environment image myself and graded the result so the product and its setting looked like one picture." },
+            { h: "Layout and type", p: "I laid out both pages myself, including the text, the sections and the spacing, and I made the effects and reflections on the first page." }
+          ] } },
+        { n: "03", title: "Campaign posters", skills: ["Teamwork"],
+          intro: "Two vertical posters for an online gift-with-purchase campaign, used as images in the promotion link. One is the general version and one is for the Mid-Autumn Festival, a traditional Chinese holiday.",
+          mine: "The main visual in the middle and its 3D model were not made by me. The layout, the type and the type design were.",
+          items: [
+            { src: "assets/xiaodu-gift-1.jpg", label: "General" },
+            { src: "assets/xiaodu-gift-2.jpg", label: "Mid-Autumn Festival" }
+          ],
+          learn: { title: "Process", points: [
+            { h: "Photoshop file", p: "Set up for screen: RGB colour mode, 1080 px wide, with both versions in one file.", cols: 1,
+              figs: [ { src: "assets/xiaodu-ps-gifts.jpg", ar: "2000/1162", label: "Photoshop file" } ] },
+            { h: "Graphic elements", p: "I made the frames and decorative shapes on the poster myself: the rounded rectangles that hold each gift, the small gift tags, the title panel and the other shapes around them. They are built as shape layers in Photoshop, and some of them use a Gradient Overlay for a smooth colour transition." },
+            { h: "Type", p: "I designed the type on both posters, and I set up the text so the two versions share the same structure, with only the dates and gift items changing." },
+            { h: "Colour", p: "I graded the images so that they sat naturally with the purple tone of the main visual, which was provided to me." }
+          ] } },
+        { n: "04", title: "Learning tablet poster", skills: ["Responding to feedback", "Communication"],
+          intro: "An online promotional image for the Xiaodu eye-care learning tablet, which comes with the Gaosi core courses for grades 1 to 10. It was made for a discount campaign: check in at a store and get 100 yuan off.",
+          mine: "The background and the 3D models were made by others. I changed the text, swapped in this product, handled new requests as they came in, and designed the offer box at the bottom.",
+          items: [ { src: "assets/xiaodu-tablet-sq.jpg" } ],
+          learn: { title: "Process", points: [
+            { h: "Photoshop file", p: "Set up for screen: RGB colour mode, 1080 × 1920 px.", cols: 1,
+              figs: [ { src: "assets/xiaodu-ps-tablet.jpg", ar: "2000/1159", label: "Photoshop file" } ] },
+            { h: "Replacing", p: "I started from a learning-tablet poster that another designer at the company had already made, so the background and the 3D models were theirs. I replaced the 3D product image with the new one, and replaced the text to match." },
+            { h: "Adding", p: "The brief also asked for new information. I added a new benefit point, the extra 100 yuan off when you check in at a store, and I designed its box at the bottom of the poster, including the large 100." },
+            { h: "Re-layout", p: "With the new image, text and offer in place, I rearranged the layout and typesetting of the whole poster, and graded the new product image so it matched the poster's tone. I also updated the campaign dates and wording as the information changed." }
+          ] } }
+      ]
+    }
+  ],
+
+  aboutTitle: "Industrial design roots, motion‑first today.",
+  about: [
+    "I trained as an industrial designer, so I start from how things work and how people use them. At SCAD I moved into motion media, where I can make that thinking move.",
+    "My projects tend to start from a social phenomenon, a personal experience, or something I want to question, and end as something you can play or watch. I like trying different visual styles and keep a big collection of references that I draw on."
+  ],
+  facts: [
+    { head: "Education", items: [
+      "<b>MFA, Motion Media</b> — SCAD, Atlanta · Expected Spring 2029",
+      "<b>B.Eng, Industrial Design</b> — Northeast Forestry University · 2026" ]},
+    { head: "Experience", items: [
+      "<b>Visual Design Intern</b> — Shanghai Xiaodu Technology Co., Ltd., Beijing Branch (a Baidu company) · User Experience Department · Jul–Sep 2024" ]},
+    { head: "Tools", items: [
+      "<b>Blender, Pro-E</b> — 3D modeling, rendering, animation",
+      "<b>After Effects, Final Cut Pro, Apple Motion</b> — motion and editing",
+      "<b>Figma, TouchDesigner</b> — UI, interaction, real-time visuals",
+      "<b>Photoshop, Illustrator, Procreate</b> — image and illustration" ]},
+    { head: "Honors & Awards", items: [
+      `<details class="ew"><summary><span><b>Intelligent Pollination Machine</b> — National Third Prize, National 3D Digital Innovation Design Competition · 2024</span></summary><div class="ewp">Group project · Design rationale, animation and video editing</div></details>`,
+      `<details class="ew"><summary><span><b>Mist Mirror</b> — Provincial Second Prize, 13th Future Designer National College Digital Art &amp; Design Awards · 2025</span></summary><div class="ewp">Solo project</div></details>`,
+      `<details class="ew"><summary><span><b>Pet Projector</b> — Provincial Third Prize, 13th Future Designer National College Digital Art &amp; Design Awards · 2025</span></summary><div class="ewp">Solo project</div></details>` ]}
+  ],
+
+  contactTitle: "Let's make something.",
+  contactText: "Open to internships, collaborations and conversations about motion and interactive work.",
+  email: "jiayiliang.mome@gmail.com"
+};
+/* =================================================================== */
+/*  ⬇ Below this line is the page's engine. No need to edit.           */
+/* =================================================================== */
+
+(function(){
+  const $ = s => document.querySelector(s);
+  const P = SITE.projects, PN = P.length;
+  const SLOTS = PN * Math.ceil(16 / PN);            // how many cards on the ribbon (repeats if you have few projects)
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- seeded random so each project's drawing is always the same ---------- */
+  const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+  /* ---------- placeholder artwork: black / white / gray (replace with your real work later) ---------- */
+  const ART = [
+    "radial-gradient(circle at 72% 38%,#0c0c0c 0 20%,transparent 20.6%),linear-gradient(135deg,#f2f2f2,#8a8a8a)",
+    "linear-gradient(115deg,transparent 0 44%,#111 44% 61%,transparent 61.5%),linear-gradient(160deg,#d4d4d4,#3f3f3f)",
+    "radial-gradient(ellipse at 30% 72%,#fff 0 24%,transparent 24.6%),linear-gradient(45deg,#161616,#a0a0a0)",
+    "repeating-linear-gradient(90deg,rgba(0,0,0,.82) 0 16px,rgba(255,255,255,.0) 16px 32px),linear-gradient(180deg,#e6e6e6,#6e6e6e)"
+  ];
+  const K = 10, SW = 32;     // a sheet = K slices, each SW px wide
+
+
+  /* ---------- pencil sheet: a rough, ruler-ish outline drawn as vector paths ---------- */
+  const SW_ = 320, SH_ = 180;
+  function roughSheet(seed){
+    const r = seeded(seed * 977 + 13), N = 16;
+    const ph = [r()*6.28, r()*6.28, r()*6.28, r()*6.28];
+    const bow = 13 + r() * 5;                                  // the left edge flares out towards the bottom
+    const wob = (t, k, A) => A * (Math.sin(t * (5 + k) + ph[k % 4]) * .6 + Math.sin(t * (13 + k) + ph[(k + 1) % 4]) * .4) + (r() - .5) * 1.1;
+    const edge = (a, b, k, A, extra) => {                     // a -> b with sideways wobble; a little overshoot at the start
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, o = (r() * 5 - 1.5);
+      let d = "";
+      for (let n = 0; n <= N; n++){
+        const t = n / N, w = wob(t, k, A), ex = extra ? extra(t) : 0;
+        const x = a[0] + dx * t + nx * w - dx / L * (n === 0 ? o : 0) + ex, y = a[1] + dy * t + ny * w - dy / L * (n === 0 ? o : 0);
+        d += (n ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      }
+      return d;
+    };
+    const bowF = t => -bow * Math.pow(1 - t, 2.2);            // t runs bottom -> top on the left edge
+    const lines = (A, k0) => [
+      edge([0,0],[SW_,0],k0,A), edge([SW_,0],[SW_,SH_],k0+1,A), edge([SW_,SH_],[-bow,SH_],k0+2,A), edge([-bow,SH_],[0,0],k0+3,A,t => bowF(t) + bow * (1 - t))
+    ].join("");
+    // the fill follows the same outline without the overshoot
+    const fill = `M0 0L${SW_} 0L${SW_} ${SH_}L${-bow} ${SH_}`;
+    let leftPts = ""; for (let n = 0; n <= 10; n++){ const t = n / 10; leftPts += `L${bowF(t).toFixed(1)} ${(SH_ * (1 - t)).toFixed(1)}`; }
+    return `<svg class="rp" viewBox="-12 -12 344 204" aria-hidden="true">
+      <path class="hit" d="${fill}${leftPts}Z" fill="#EFECE4"/>
+      <path d="${fill}${leftPts}Z" fill="url(#pdots)" pointer-events="none"/>
+      <path d="${lines(2.4, 0)}" fill="none" stroke="#58534d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${lines(2.8, 4)}" fill="none" stroke="#58534d" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function sheet(pi, mode){
+    let html = "";
+    for (let k = K - 1; k >= 0; k--){
+      const art = mode === "color"
+        ? `<div class="art" style="left:${-k*SW}px;background:${P[pi].cover ? `url('${P[pi].cover}') 0 0/320px 180px` : ART[pi % ART.length]}">${P[pi].cover ? "" : `<span class="lab">${String(pi+1).padStart(2,"0")} &nbsp; ${P[pi].title}</span>`}</div>`
+        : `<div class="art" style="left:${-k*SW}px"></div>`;
+      html = `<div class="sl${k===0?" first":""}${k===K-1?" last":""}"><div class="clip">${art}</div>${html}</div>`;
+    }
+    return html;
+  }
+
+  /* ---------- build the two layers ---------- */
+  const stage = $("#stage");
+  const noise = "url(\"data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .22  0 0 0 0 .18  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`) + "\")";
+
+  function build(mode){
+    const L = document.createElement("div");
+    L.className = "layer " + mode;
+    if (mode === "color") L.insertAdjacentHTML("beforeend", '<div class="fx"><canvas class="bgc"></canvas><i class="grid"></i><i class="ticks"></i><i class="grain"></i><i class="dotsf"></i></div>');
+    if (mode === "sketch"){ L.style.setProperty("--noise", noise); L.insertAdjacentHTML("beforeend", '<div class="dots"></div><div class="guide h"></div><div class="guide v"></div>'); }
+    let cards = "";
+    for (let i = 0; i < SLOTS; i++) cards += `<div class="card" data-i="${i}">${mode === "sketch" ? roughSheet(i + 1) : sheet(i % PN, mode)}</div>`;
+    L.insertAdjacentHTML("beforeend", `<div class="scene"><div class="ribbon">${cards}</div></div>
+      <div class="type"><div class="hl">${SITE.headline.map(t => `<span data-t="${t}">${t}</span>`).join("")}</div>
+      <div class="tg">${SITE.tagline.map(t => `<span>${t}</span>`).join("")}</div>
+      <div class="meta">${SITE.meta.map(t => `<div>${t}</div>`).join("")}</div>
+      <div class="base">${SITE.baseline}</div></div>`);
+    stage.appendChild(L);
+    return L;
+  }
+  const Ls = build("sketch"), Lc = build("color");
+  const cardsS = [...Ls.querySelectorAll(".card")], cardsC = [...Lc.querySelectorAll(".card")];
+  
+  // sketch text is "written" letter by letter
+  Ls.querySelectorAll(".hl>span,.tg>span").forEach(el => {
+    el.innerHTML = [...el.textContent].map(c => c === " " ? " " :
+      `<span class="ch">${c}</span>`).join("");
+  });
+  Ls.querySelectorAll(".ch").forEach(c => c.style.display = "inline-block");
+
+  /* ---------- state ---------- */
+  let W = innerWidth, H = innerHeight, U = 1;
+  const S = { p: 0, ox: W/2, oy: H/2, wipe: null, intro: true, done: false, panel: false,
+              o: 0, to: 0, mx: 0, my: 0, sx: 0, sy: 0, hover: false, drag: null, cx: W/2, cy: H*.6, chipX: W/2, chipY: H*.6, pct: 0 };
+  const chip = $("#chip");
+  const resize = () => { W = innerWidth; H = innerHeight; U = Math.max(.5, Math.min(W / 1300, H / 840, 1.5)); };
+  addEventListener("resize", resize); resize();
+
+  /* ---------- wipe (pencil ⇄ color) ---------- */
+  const ease = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+  function startWipe(toColor, x, y, onEnd){
+    S.ox = x; S.oy = y;
+    S.wipe = { t0: performance.now(), dur: 1500, from: S.p, to: toColor ? 1 : 0, onEnd };
+  }
+  function applyWipe(){
+    const maxR = Math.hypot(Math.max(S.ox, W - S.ox), Math.max(S.oy, H - S.oy)) + 4;
+    Lc.style.clipPath = S.p <= 0.001 ? "circle(0px at 0 0)" : S.p >= .999 ? "none" : `circle(${S.p * maxR}px at ${S.ox}px ${S.oy}px)`;
+    Ls.style.visibility = S.p >= .999 ? "hidden" : "visible";
+    const col = S.p > .5;
+    document.body.classList.toggle("mode-color", col);
+    document.body.classList.toggle("mode-sketch", !col);
+  }
+  function flip(x, y){
+    if (S.wipe || S.intro) return;
+    startWipe(S.p < .5, x, y);
+  }
+
+  /* ---------- intro: pencil → loader → color ---------- */
+  /* loader hits 100% -> chip turns into "Enter"; nothing happens until the visitor clicks */
+  function finishIntro(){
+    if (!S.intro || S.introKicked) return;
+    S.introKicked = true; S.ready = true; S.pct = 100;
+    chip.textContent = "Enter"; chip.classList.add("enter");
+  }
+  function enterSite(x, y){
+    if (!S.intro || !S.ready || S.entering) return;
+    S.entering = true; document.body.classList.add("entering"); chip.style.opacity = 0; chip.classList.remove("enter","ring"); chip.textContent = "";
+    startWipe(true, x, y, () => {
+      S.intro = false; S.done = true; S.moved = true; S._ht = 0; chip.style.opacity = 0; chip.textContent = ""; document.body.classList.add("entered"); document.body.classList.remove("entering");
+      
+    });
+  }
+  if (reduce){ Ls.querySelectorAll(".dots,.guide").forEach(e => e.classList.add("on")); S.p = 1; S.intro = false; S.done = true; document.body.classList.add("entered"); Ls.classList.add("go"); applyWipe(); }
+  else {
+    const on = sel => Ls.querySelectorAll(sel).forEach(e => e.classList.add("on"));
+    Ls.classList.add("drv");
+    Ls.querySelectorAll(".ch").forEach(c => c._r = Math.random());
+    Ls.querySelectorAll(".hl>span,.tg>span").forEach(e => e.style.setProperty("--ln","0"));
+    chip.style.opacity = 1;
+    S.t0 = performance.now() + 100;          // one clock drives everything: 0% = blank paper, 100% = last sheet in place
+  }
+
+  /* ---------- pointer ---------- */
+  addEventListener("pointermove", e => {
+    S.moved = true;
+    S.mx = e.clientX / W - .5; S.my = e.clientY / H - .5;
+    S.cx = e.clientX; S.cy = e.clientY;
+    const c = e.target.closest && e.target.closest(".card");
+    S.hover = !!c && S.done && !S.panel; if (c) S.hoverI = +c.dataset.i % PN;
+    S.hs = (c && !S.panel && (S.done || S.ready)) ? +c.dataset.i : -1;
+    if (S.intro || (S.done && S.p < .5)){ S.hover = false; S.hs = -1; }      // Enter screen + sketch page: no hover fade, no name label   // the fade-the-others hover also works on the Enter screen
+    if (S.drag){
+      const dx = e.clientX - S.drag.x; S.drag.moved = Math.max(S.drag.moved, Math.abs(dx) + Math.abs(e.clientY - S.drag.y));
+      S.to = S.drag.to0 - dx / (140 * U);
+    }
+  });
+  stage.addEventListener("pointerdown", e => { S.cx = e.clientX; S.cy = e.clientY; S.moved = true; S.drag = { x: e.clientX, y: e.clientY, to0: S.to, moved: 0 }; });
+  addEventListener("pointerup", e => {
+    S.cx = e.clientX; S.cy = e.clientY; S.moved = true; S._ht = 0;
+    const d = S.drag; S.drag = null;
+    if (!d || e.target.closest("nav") || S.panel) return;
+    if (d.moved > 6) return;                                   // it was a drag, not a click
+    if (S.intro){ enterSite(e.clientX, e.clientY); return; }
+    const c = e.target.closest && e.target.closest(".card");
+    if (c && S.p >= .5) openProject(+c.dataset.i % PN); else flip(e.clientX, e.clientY);   // in pencil mode the sheets are empty: any click flips to color
+  });
+  addEventListener("wheel", e => { if (!S.panel){ S.to += (e.deltaY + e.deltaX) * .0022; } }, { passive: true });
+  addEventListener("keydown", e => {
+    if (S.intro){ if (e.key === "Enter" || e.key === " ") enterSite(S.cx, S.cy); return; }
+    if (e.key === "Escape") closePanel();
+    if (S.panel && S.cur >= 0 && (e.key === "ArrowLeft" || e.key === "ArrowRight")){ e.preventDefault(); openProject((S.cur + (e.key === "ArrowRight" ? 1 : -1) + P.length) % P.length); return; }
+    if ((e.key === "Enter" || e.key === " ") && !S.panel && !document.body.classList.contains("view-list")){ e.preventDefault(); flip(S.cx, S.cy); return; }
+    if (!S.panel && (e.key === "ArrowRight" || e.key === "ArrowDown")) S.to += .6;
+    if (!S.panel && (e.key === "ArrowLeft" || e.key === "ArrowUp")) S.to -= .6;
+  });
+
+  /* ---------- panel ---------- */
+  const panel = $("#panel");
+  const PT = {
+    sunset:{ cbg: "radial-gradient(ellipse 60% 50% at 28% 42%,rgba(205,190,245,.6),transparent 70%),radial-gradient(ellipse 50% 45% at 88% 62%,rgba(255,205,170,.55),transparent 70%),radial-gradient(ellipse 45% 40% at 8% 8%,rgba(250,198,214,.6),transparent 70%),radial-gradient(ellipse 40% 35% at 55% 98%,rgba(250,226,160,.5),transparent 70%),linear-gradient(180deg,#f3eaf3 0%,#ebe2f0 100%)", h1: "rgba(246,190,206,.6)", h2: "rgba(214,196,246,.5)", pn: "#55283a", pn2: "#6b3b4e", rgb: "85,40,58" },
+    blue:  { chip: ["#eef3fb","#d4e1fb","#1b2c5a"], cbg: "linear-gradient(180deg,#eef3fb 0%,#e4ecf8 100%)", h1: "rgba(120,170,245,.55)", h2: "rgba(140,185,248,.50)", pn: "#1b2c5a", pn2: "#2a3b69", rgb: "27,44,90" },
+    pink:  { chip: ["#faf0f4","#f8dce8","#4a1f3d"], cbg: "linear-gradient(180deg,#faf0f4 0%,#f3e2ea 100%)", h1: "rgba(240,150,190,.52)", h2: "rgba(255,180,205,.46)", pn: "#4a1f3d", pn2: "#5f3550", rgb: "74,31,61" },
+    brown: { chip: ["#f5eee5","#eedcc7","#3d2a1f"], cbg: "linear-gradient(180deg,#f5eee5 0%,#ebdac8 100%)", h1: "rgba(205,150,100,.48)", h2: "rgba(185,125,90,.42)", pn: "#3d2a1f", pn2: "#54402f", rgb: "61,42,31" },
+    pond:  { chip: ["#f6fbfc","#cfe8f1","#1f4754"], cbg: "linear-gradient(180deg,#f6fbfc 0%,#edf6f9 100%)", h1: "rgba(112,190,212,.62)", h2: "rgba(150,200,232,.55)", pn: "#1f4754", pn2: "#31606e", rgb: "31,71,84" },
+    lilac: { chip: ["#f2effb","#e2dcf8","#2f2459"], cbg: "linear-gradient(180deg,#f2effb 0%,#e7e2f6 100%)", h1: "rgba(160,140,235,.52)", h2: "rgba(195,175,246,.46)", pn: "#2f2459", pn2: "#463a73", rgb: "47,36,89" },
+    baidu: { ps: .75, chip: ["#eef4ff","#cfe0ff","#08205a"], cbg: "linear-gradient(180deg,#f3f7ff 0%,#e6efff 100%)", h1: "rgba(28,111,219,.5)", h2: "rgba(60,145,235,.42)", pn: "#08205a", pn2: "#1b4a9c", rgb: "8,32,90" },
+    repeat:{ ps: .55, chip: ["#fdecec","#f8d0d4","#4a1a20"], cbg: "linear-gradient(180deg,#fdecec 0%,#f7c9cb 100%)", h1: "rgba(226,84,96,.62)", h2: "rgba(240,120,128,.55)", pn: "#4a1a20", pn2: "#66343b", rgb: "74,26,32" }
+  };
+  function setPanelTheme(k){
+    const t = PT[k] || PT.sunset, b = document.body.style;
+    b.setProperty("--pcbg", t.cbg); b.setProperty("--ph1", t.h1); b.setProperty("--ph2", t.h2); b.setProperty("--ps", t.ps || 1);
+    b.setProperty("--pn", t.pn); b.setProperty("--pn2", t.pn2); b.setProperty("--pnrgb", t.rgb);
+  }
+  function openPanel(html){ setPanelTheme("sunset"); panel.innerHTML = html; panel.scrollTop = 0; panel.classList.add("open"); S.panel = true; chip.style.opacity = 0; }
+  function closePanel(){ panel.classList.remove("open"); S.panel = false; S.cur = -1; }
+  /* images are fetched ahead of time (hover, open, and quietly in the background) so scrolling never meets a blank gap */
+  const imgCache = new Map();
+  function preloadProject(p){
+    (p.pages || []).concat((p.timeline || []).flatMap(n => n.items.concat(n.learn ? n.learn.points.flatMap(q => q.figs || []) : []))).forEach(it => { const o = typeof it === "string" ? { src: it } : it; (o.srcs || [o.src]).forEach(u => {
+      if (!u || imgCache.has(u)) return; const im = new Image(); im.decoding = "async"; im.src = u; imgCache.set(u, im); if (im.decode) im.decode().catch(() => {}); }); });
+  }
+  function openProject(pi){
+    preloadProject(SITE.projects[pi]);
+    const p = P[pi];
+    const media = p.pair ? `<div class="pair">
+          <figure><figcaption>${p.pair.capA}</figcaption><div class="pf">${p.pair.vimeo ? `<iframe src="https://player.vimeo.com/video/${p.pair.vimeo}?title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>` : `<video src="${p.pair.video}" poster="${p.pair.poster}" autoplay muted loop playsinline controls></video>`}</div></figure>
+          <figure><figcaption>${p.pair.capB}</figcaption><div class="pf"><iframe src="${p.pair.embed}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div></figure>
+        </div>
+        <a class="vlink" href="${p.pair.embed}" target="_blank" rel="noopener">Open the live version full screen ↗</a>${p.hint ? `<div class="vnote">${p.hint}</div>` : ""}`
+      : p.embed ? `<div class="vwrap"><iframe src="${p.embed}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+        <a class="vlink" href="${p.embed}" target="_blank" rel="noopener">Open full screen ↗</a>${p.hint ? `<div class="vnote">${p.hint}</div>` : ""}`
+      : p.vimeo ? `<div class="vwrap"><iframe src="https://player.vimeo.com/video/${p.vimeo}?title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+        <a class="vlink" href="${p.vimeoLink || ("https://vimeo.com/" + p.vimeo)}" target="_blank" rel="noopener">Watch on Vimeo ↗</a>`
+      : p.video ? `<div class="vwrap"><video src="${p.video}" autoplay muted loop playsinline controls></video></div>`
+      : p.cover ? `<div class="vwrap"><img src="${p.cover}" alt="${p.title}"></div>`
+      : `<div class="vwrap"><div style="position:absolute;inset:0;background:${ART[pi % ART.length]}"></div><span class="note">Add your video here</span></div>`;
+    const pages = (p.pages || []).map((it, n) => { const o = typeof it === "string" ? { src: it } : it; const imgs = (o.srcs || [o.src]).map(u => `<img class="ppage" src="${u}" alt="${p.title} — ${o.label || "page " + (n + 2)}" decoding="async">`).join(""); return `<figure class="pfig">${imgs}${o.cap ? `<p class="pcap">${o.cap}</p>` : ""}</figure>`; }).join("");
+    if (p.timeline) {
+      const figs = n => n.items.map(it => `<figure class="tfig ${n.items.length > 1 ? "tpair" : "tsolo"}"><img src="${it.src}" alt="${n.title}${it.label ? " — " + it.label : ""}" decoding="async">${it.label ? `<figcaption>${it.label}</figcaption>` : ""}</figure>`).join("");
+      const learn = n => n.learn ? `<details class="tlearn"><summary><span>${n.learn.title}</span></summary><div class="tlp">${n.learn.points.map(q => `<div class="tlq">${q.key ? `<i class="ttag tkey">Takeaway</i>` : ""}<h4>${q.h}</h4><p>${q.p}</p>${q.figs ? `<div class="tfigs">${q.figs.map(f => `<figure class="tfig ${q.cols === 1 ? "tfull" : "tpair"}"><img src="${f.src}" alt="${q.h} — ${f.label}" decoding="async" style="aspect-ratio:${f.ar || "auto"}"><figcaption>${f.label}</figcaption></figure>`).join("")}</div>` : ""}</div>`).join("")}</div></details>` : "";
+      openPanel(`<div class="pcol tl">
+        <div class="pk">Internship · ${p.period}</div>
+        <h2>${p.title}</h2>
+        <div class="tparent">${p.parent}</div>
+        <div class="pm"><span>${p.role} · ${p.dept}</span><span>${p.year}</span></div>
+        ${p.keywords ? `<div class="kw">${p.keywords.map(k => `<span>${k}</span>`).join("")}</div>` : ""}
+        <p>${p.blurb}</p>
+        <div class="tline">${p.timeline.map(n => `<section class="tnode"><div class="tdot"><span>${n.n}</span></div><div class="tbody"><h3>${n.title}</h3><p>${n.intro}</p><p class="tmine">${n.mine}</p><div class="tskills">${n.skills.map(s => `<i class="ttag">${s}</i>`).join("")}</div><div class="tfigs">${figs(n)}</div>${learn(n)}</div></section>`).join("")}</div>
+        <div class="pnav"><button class="pv" data-d="-1"><span class="ar">←</span><span><small>Previous</small>${P[(pi + P.length - 1) % P.length].title}</span></button>
+        <button class="pv nx" data-d="1"><span class="ar">→</span><span><small>Next</small>${P[(pi + 1) % P.length].title}</span></button></div>
+      </div>`);
+      S.cur = pi; setPanelTheme(p.theme);
+      panel.querySelectorAll(".pv").forEach(b => b.onclick = () => openProject((pi + +b.dataset.d + P.length) % P.length));
+      /* the axis fills as you scroll: the line grows, each dot lights when you reach it, and the newest one breathes */
+      const tl = panel.querySelector(".tline"), nodes = [...tl.querySelectorAll(".tnode")], dots = nodes.map(n => n.querySelector(".tdot"));
+      const upd = () => {
+        const sc = panel.scrollHeight - panel.clientHeight, fr = sc > 0 ? Math.min(1, panel.scrollTop / sc) : 1, mark = innerHeight * (.55 + .6 * fr * fr), pad = parseFloat(getComputedStyle(nodes[0]).paddingBottom) || 0, off = dots[0].offsetWidth + 4;
+        let last = -1;
+        nodes.forEach((n, i) => {
+          const r = n.getBoundingClientRect(), end = r.height - (i === nodes.length - 1 ? pad : 4) - off;
+          n.style.setProperty("--f", Math.max(0, Math.min(end, mark - r.top - off)) + "px");
+          const on = r.top < mark; dots[i].classList.toggle("on", on); n.classList.toggle("on", on); if (on) last = i;
+        });
+        dots.forEach((d, i) => d.classList.toggle("cur", i === last));
+      };
+      panel.onscroll = upd; upd(); setTimeout(upd, 400);
+      return;
+    }
+    openPanel(`<div class="pcol">
+        ${media}
+        <h2>${p.title}</h2>
+        <div class="pm"><span>${p.role}</span><span>${p.year}</span></div>
+        ${p.keywords ? `<div class="kw">${p.keywords.map(k => `<span>${k}</span>`).join("")}</div>` : ""}
+        <p>${p.blurb}</p>
+        ${p.award ? `<div class="award">★ ${p.award}</div>` : ""}
+        <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+        ${p.duo ? `<div class="duo">
+          <div class="df a"><iframe data-src="${p.duo[0]}" allow="autoplay; fullscreen" title="${p.title} interactive, portrait"></iframe></div>
+          <div class="df b"><iframe data-src="${p.duo[1]}" allow="autoplay; fullscreen" title="${p.title} interactive, landscape"></iframe></div>
+        </div><div class="vnote">Try it: move your mouse over the frames to make ripples, click to flip between colour and sketch.</div>` : ""}
+        <div class="ppages">${pages}</div>
+        <div class="pnav"><button class="pv" data-d="-1"><span class="ar">←</span><span><small>Previous</small>${P[(pi + P.length - 1) % P.length].title}</span></button>
+        <button class="pv nx" data-d="1"><span class="ar">→</span><span><small>Next</small>${P[(pi + 1) % P.length].title}</span></button></div>
+      </div>`);
+    S.cur = pi; setPanelTheme(p.theme);
+    /* the pond sketches are heavy to start, so they load after the panel has finished sliding in, one after the other, and fade in once their first frame is drawn */
+    panel.querySelectorAll(".duo iframe").forEach((f, i) => {
+      setTimeout(() => { if (f.isConnected) f.src = f.dataset.src; }, 800 + i * 150);
+      setTimeout(() => f.classList.add("on"), 10000);
+    });
+    panel.querySelectorAll(".pv").forEach(b => b.onclick = () => openProject((pi + +b.dataset.d + P.length) % P.length));
+  }
+  window.addEventListener("message", e => {
+    if (!e.data || !e.data.pondReady) return;
+    const fr = [...document.querySelectorAll(".duo iframe")];
+    fr.forEach(f => { if (f.contentWindow === e.source) f.dataset.ready = "1"; });
+    if (fr.every(f => f.dataset.ready)) fr.forEach(f => f.classList.add("on"));   /* both frames appear together */
+  });
+  function openAbout(){
+    openPanel(`<div class="pin about"><div class="abl"><div><div class="pk">About</div><h2>${SITE.aboutTitle}</h2></div><div class="abp">${SITE.about.map(t => `<p>${t}</p>`).join("")}</div></div>
+      <div class="facts">${SITE.facts.map(f => `<h4>${f.head}</h4><ul>${f.items.map(i => `<li>${i}</li>`).join("")}</ul>`).join("")}</div></div>`);
+    requestAnimationFrame(fitAbout);
+  }
+  /* shrink the About text (all of it, together) until it fits the screen height, measured with every award row open so opening one never makes it scroll */
+  function fitAbout(){
+    const pin = document.querySelector("#panel .pin.about"); if (!pin) return;
+    pin.style.setProperty("--k", 1); pin.style.setProperty("--tk", 1);
+    if (innerWidth <= 820) return;
+    const dets = [...pin.querySelectorAll("details.ew")], was = dets.map(d => d.open);
+    dets.forEach(d => d.open = true);
+    let k = 1; const H = panel.clientHeight;
+    while (k > .5 && pin.scrollHeight > H + 1){ k -= .02; pin.style.setProperty("--k", k.toFixed(2)); }
+    dets.forEach((d, i) => d.open = was[i]);
+    /* then size the big title so the left column ends where the right one does */
+    const left = pin.querySelector(".abl"), right = pin.querySelector(".facts");
+    const cs = getComputedStyle(pin), avail = pin.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const lastUl = right.querySelector("ul:last-of-type"), target = Math.min(right.offsetHeight - (lastUl ? parseFloat(getComputedStyle(lastUl).marginBottom) : 0), avail);
+    let best = 1, bestD = 1e9;
+    for (let t = .6; t <= 1.6; t += .02){
+      pin.style.setProperty("--tk", t.toFixed(2));
+      const h = left.offsetHeight; if (h > avail) break;
+      const d = Math.abs(h - target); if (d < bestD){ bestD = d; best = t; }
+    }
+    pin.style.setProperty("--tk", best.toFixed(2));
+  }
+  addEventListener("resize", () => { if (S.panel && document.querySelector("#panel .pin.about")) fitAbout(); });
+  function openContact(){
+    const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+    /* mailto: is usually blocked inside the artifact frame, so there it opens a Gmail compose window instead */
+    const href = inFrame ? "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(SITE.email) : "mailto:" + SITE.email;
+    openPanel(`<div class="pin solo contact"><div><div class="pk">Contact</div><h2>${SITE.contactTitle}</h2><p>${SITE.contactText}</p>
+      <div class="mail">${SITE.email}</div>
+      <div class="crow"><a class="btn" href="${href}"${inFrame ? ' target="_blank" rel="noopener"' : ""}>Send an email</a>
+      <button class="btn ghost" id="copyBtn" type="button"><span>Copy address</span></button></div></div></div>`);
+    const cb = $("#copyBtn"), lab = cb.querySelector("span");
+    const legacyCopy = () => { const t = document.createElement("textarea"); t.value = SITE.email; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} t.remove(); return ok; };
+    cb.onclick = () => {
+      if (cb.classList.contains("copied")) return;
+      const done = ok => {
+        lab.textContent = ok ? "Copied ✓" : "Select the address above";
+        cb.classList.add("copied");
+        setTimeout(() => { cb.classList.remove("copied"); lab.textContent = "Copy address"; }, 3500);
+      };
+      try { navigator.clipboard.writeText(SITE.email).then(() => done(true), () => done(legacyCopy())); } catch (e) { done(legacyCopy()); }
+    };
+  }
+  $("#closeBtn").onclick = closePanel;
+  /* ---------- list view ---------- */
+  const listEl = $("#list");
+  listEl.innerHTML = `<div class="lhead"><div class="lfilt">${["All", "3D", "AI", "Film", "Installation", "Internship"].map((c, i) => `<button data-c="${c}"${i ? "" : ' class="on"'}>${c}</button>`).join("")}</div></div><div class="lgrid">${P.map((p, i) => {
+    const th = p.video ? `<video src="${p.video}" autoplay muted loop playsinline></video>`
+      : p.cover ? `<img src="${p.cover}" alt="${p.title}">`
+      : `<div style="position:absolute;inset:0;background:${ART[i % ART.length]}"></div>`;
+    return `<a class="lit" data-i="${i}"><div class="lth">${th}</div><div class="lmeta">${p.title}<span>${p.year}</span></div><div class="lrole">${p.role}</div></a>`;
+  }).join("")}</div>`;
+  listEl.querySelector(".lfilt").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; listEl.querySelectorAll(".lfilt button").forEach(x => x.classList.toggle("on", x === b));
+    const c = b.dataset.c;
+    listEl.querySelectorAll(".lit").forEach(a => { const p = P[+a.dataset.i]; a.style.display = (c === "All" || (p.cats || []).includes(c)) ? "" : "none"; }); });
+  listEl.addEventListener("click", e => { const a = e.target.closest(".lit"); if (a) openProject(+a.dataset.i); });
+  const warm = e => { const a = e.target.closest && e.target.closest(".lit"); if (a) preloadProject(SITE.projects[+a.dataset.i]); };
+  listEl.addEventListener("mouseover", warm); listEl.addEventListener("touchstart", warm, { passive: true });
+  setTimeout(() => SITE.projects.forEach((p, i) => setTimeout(() => preloadProject(p), i * 400)), 3000);
+  function setView(v){
+    document.body.classList.toggle("view-list", v === "list");
+    $("#vGrid").classList.toggle("on", v !== "list"); $("#vList").classList.toggle("on", v === "list");
+    listEl.scrollTop = 0;
+  }
+  $("#vGrid").onclick = () => setView("grid");
+  $("#vList").onclick = () => setView("list");
+  $("#brand").onclick = closePanel;
+  $("#nAbout").onclick = () => { if (!S.intro) openAbout(); };
+  $("#nContact").onclick = () => { if (!S.intro) openContact(); };
+
+
+  /* ---------- sheet outlines: corners (TL,TR,BR,BL, px relative to the sheet centre, measured from the reference) ---------- */
+  const SHAPES = [   // j = -3 ... 3 : corners (TL, TR, BR, BL) relative to the sheet centre
+    [[-44,-85],[126,-123],[78,108],[-172,101]],
+    [[-46,-83],[119,-117],[73,97],[-160,105]],
+    [[-48,-72],[121,-102],[66,86],[-154,89]],
+    [[-80,-75],[112,-92],[80,80],[-132,86]],
+    [[-100,-78],[112,-90],[100,82],[-118,85]],
+    [[-108,-80],[112,-88],[106,82],[-112,85]],
+    [[-110,-80],[112,-86],[108,82],[-112,84]]
+  ];
+  function QUAD(j){
+    const f = Math.max(0, Math.min(SHAPES.length - 1, j + 3)), a = Math.floor(f), b = Math.min(SHAPES.length - 1, a + 1), m = f - a;
+    const out = SHAPES[a].map((c, k) => [c[0] + (SHAPES[b][k][0] - c[0]) * m, c[1] + (SHAPES[b][k][1] - c[1]) * m]);
+    if (j < 0){ const g = 1 + Math.min(.3, (-j) * .045); out.forEach(c => { c[0] *= g; c[1] *= g; }); }   // the further left, the nearer and bigger
+    const yf = .6 + .16 * Math.max(0, Math.min(1, (j + 3) / 6));   // squash the old near-square sheets into 16:9 sheets
+    return out.map(c => [c[0] * 1.18, c[1] * yf * 1.18]);
+  }
+  function tilt(P, deg){ const c = Math.cos(deg * Math.PI/180), n = Math.sin(deg * Math.PI/180); return P.map(p => [p[0]*c - p[1]*n, p[0]*n + p[1]*c]); }
+  function quadCSS(w, h, P){       // CSS matrix3d that maps the w×h rectangle onto the quad P
+    const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]] = P;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    let a, b, c, d, e, f, g = 0, hh = 0;
+    if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9){ a = x1 - x0; b = x2 - x1; c = x0; d = y1 - y0; e = y2 - y1; f = y0; }
+    else { const den = dx1 * dy2 - dx2 * dy1; g = (dx3 * dy2 - dx2 * dy3) / den; hh = (dx1 * dy3 - dx3 * dy1) / den;
+      a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0; }
+    return `matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
+  }
+
+
+  /* ---------- background: one low-res canvas = soft colour clouds + brush ribbons, breathing slowly ---------- */
+  const BG = { w: 192, h: 120, last: 0, rib: [] };
+  const BLOBS = [   // x,y,r in fractions of width/height; period in seconds; pastel, low-saturation, neighbours share hues
+    { c:[128,170,244], a:.85, x:.60, y:.04, r:.40, e:.7, ax:.10, ay:.10, T:15, p:0 },
+    { c:[112,156,238], a:.6, x:.10, y:.14, r:.28, e:.8, ax:.08, ay:.12, T:17, p:1.7 },
+    { c:[160,168,242], a:.75, x:.86, y:.40, r:.26, e:.8, ax:.07, ay:.12, T:13, p:2.9 },
+    { c:[200,182,243], a:.75, x:.50, y:.30, r:.26, e:.7, ax:.14, ay:.10, T:16, p:4.1 },
+    { c:[250,226,150], a:1, x:.06, y:.92, r:.46, e:.7, ax:.10, ay:.08, T:14, p:5.3 },
+    { c:[246,200,212], a:.72, x:.32, y:.84, r:.26, e:.8, ax:.12, ay:.08, T:18, p:.9 },
+    { c:[170,224,232], a:.8, x:.58, y:.96, r:.30, e:.7, ax:.14, ay:.06, T:12, p:3.3 },
+    { c:[252,248,238], a:.5, x:.38, y:.56, r:.26, e:.8, ax:.16, ay:.12, T:19, p:6.1 }
+  ];
+  const RIBS = [   // brush-stroke ribbons, rendered once into bitmaps, then only moved
+    { d:"M -160 700 C 200 540, 420 880, 760 780 S 1180 640, 1600 760", sw:150, c1:"%23a9c0f0", c2:"%23c9bff0", o:.38, seed:4, T:16, ax:.05, ay:.03 },
+    { d:"M 620 130 C 900 20, 1040 330, 1260 230 S 1500 110, 1640 250", sw:100, c1:"%23b9c9f5", c2:"%23d6c8f2", o:.36, seed:9, T:20, ax:.06, ay:.04 },
+    { d:"M -120 250 C 160 180, 300 400, 540 330 S 760 230, 900 320", sw:70, c1:"%23c8d6f6", c2:"%23b2c2f1", o:.34, seed:17, T:24, ax:.07, ay:.05 }
+  ];
+  const PALS = [{"n": "Iso soft", "c": [[175, 213, 253], [181, 211, 255], [198, 205, 255], [220, 197, 249], [224, 209, 153], [254, 189, 198], [149, 225, 224], [252, 248, 238]]}, {"n": "Iso airy", "c": [[201, 229, 255], [207, 227, 254], [222, 222, 254], [239, 215, 251], [233, 227, 185], [255, 214, 215], [184, 238, 233], [252, 248, 238]]}, {"n": "Iso clear", "c": [[142, 195, 249], [156, 190, 252], [180, 183, 250], [207, 174, 237], [212, 188, 117], [243, 164, 178], [107, 209, 212], [252, 248, 238]]}, {"n": "Iso rich", "c": [[112, 175, 244], [132, 169, 247], [162, 160, 244], [194, 149, 227], [202, 166, 71], [234, 137, 161], [36, 193, 201], [252, 248, 238]]}, {"n": "Warm mix", "c": [[251, 196, 153], [255, 191, 180], [253, 187, 217], [234, 191, 244], [226, 209, 145], [255, 189, 193], [242, 202, 146], [252, 248, 238]]}, {"n": "Cool mix", "c": [[157, 218, 254], [146, 223, 242], [187, 209, 255], [208, 201, 255], [152, 227, 206], [144, 225, 230], [163, 226, 191], [252, 248, 238]]}];
+  const hex = c => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+  function usePal(k){
+    const P = PALS[k].c;
+    BLOBS.forEach((b, i) => { b.c = P[i]; b.a = i === 7 ? .5 : .8; });
+    RIBS[0].c1 = hex(P[0]); RIBS[0].c2 = hex(P[3]);
+    RIBS[1].c1 = hex(P[2]); RIBS[1].c2 = hex(P[5]);
+    RIBS[2].c1 = hex(P[6]); RIBS[2].c2 = hex(P[1]);
+    RIBS.forEach(r => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="-240 -150 1920 1200"><defs><filter id="b" filterUnits="userSpaceOnUse" x="-500" y="-500" width="2440" height="1900"><feTurbulence type="fractalNoise" baseFrequency=".008 .02" numOctaves="2" seed="${r.seed}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="90" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="16"/></filter><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${r.c1}"/><stop offset="1" stop-color="${r.c2}"/></linearGradient></defs><path d="${r.d}" fill="none" stroke="url(#g)" stroke-width="${r.sw}" stroke-linecap="round" filter="url(#b)"/></svg>`;
+      const im = new Image(); im.onload = () => { r.img = im; }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    document.querySelectorAll("#palpick button").forEach((b, i) => b.classList.toggle("on", i === k));
+  }
+  function initBG(){
+    const cv = Lc.querySelector(".bgc"); if (!cv) return;
+    cv.width = BG.w; cv.height = BG.h; BG.cv = cv; BG.ctx = cv.getContext("2d");
+    usePal(4);
+    drawBG(performance.now(), true);
+  }
+  function drawBG(now, force){
+    const c = BG.ctx; if (!c) return;
+    if (!force && now - BG.last < 33) return;   // ~30 fps is plenty for slow flow
+    BG.last = now;
+    const t = now / 1000, w = BG.w, h = BG.h, asp = h / w;
+    if (!BG.im){ BG.im = c.createImageData(w, h); BG.col = BLOBS.map(b => b.c); }
+    const d = BG.im.data;
+    // blob centres wander on slow loops; the whole field is also "stirred" (domain warp) so colours stream into each other
+    const bl = BLOBS.map((b, i) => {
+      const k = 6.2832 / b.T;
+      return { x: b.x + Math.sin(t * k + b.p) * b.ax * 1.7, y: (b.y + Math.cos(t * k * .83 + b.p * 1.3) * b.ay * 1.7) * asp,
+               r: b.r * (1 + Math.sin(t * k * 1.3 + b.p * 2) * .25), e2: b.e * b.e,
+               a: b.a * (.8 + .2 * Math.sin(t * k * 1.1 + b.p * 2.3)), c: b.c };
+    });
+    let p = 0;
+    for (let j = 0; j < h; j++){
+      const ny = j / w;
+      for (let i = 0; i < w; i++){
+        const nx = i / w;
+        const wx = nx + .075 * Math.sin(ny * 9 + t * .42) + .045 * Math.sin(ny * 19 + t * .6 + 1.3) + .03 * Math.sin((nx + ny) * 7 - t * .3);
+        const wy = ny + .075 * Math.sin(nx * 6.5 + t * .36 + .7) + .045 * Math.sin(nx * 15 + t * .52) + .03 * Math.cos((nx - ny) * 8 + t * .33);
+        let cr = 238, cg = 243, cb = 251;
+        for (let k = 0; k < 8; k++){
+          const B = bl[k], dx = wx - B.x, dy = wy - B.y;
+          const q = Math.sqrt(dx * dx + dy * dy / B.e2) / B.r;
+          if (q >= 1) continue;
+          const al = B.a * (1 - q);
+          cr += (B.c[0] - cr) * al; cg += (B.c[1] - cg) * al; cb += (B.c[2] - cb) * al;
+        }
+        d[p++] = cr; d[p++] = cg; d[p++] = cb; d[p++] = 255;
+      }
+    }
+    c.putImageData(BG.im, 0, 0);
+    const sf = w / 480;
+    for (const r of RIBS){
+      if (!r.img) continue;
+      const k = 6.2832 / r.T;
+      c.globalAlpha = r.o * .8 * (.8 + .2 * Math.sin(t * k * 1.4));
+      c.drawImage(r.img, (-80 + Math.sin(t * k) * r.ax * 480) * sf, (-50 + Math.cos(t * k * .8) * r.ay * 300) * sf, 640 * sf, 400 * sf);
+    }
+    c.globalAlpha = 1;
+  }
+
+  /* ---------- main loop ---------- */
+    const hf = new Array(SLOTS).fill(1); S.hs = -1;
+  function frame(now){
+    // intro percentage
+    if (S.intro && S.t0 && !S.sheetsDone){
+      const k = Math.max(0, Math.min(1, (now - S.t0) / 3000));   // raw timeline: 1 = the last sheet is fully in place
+      S.k = k;
+      if (!S.introKicked){ S.pct = Math.min(100, Math.round(100 * k / .9)); chip.textContent = S.pct + "%"; }   // the number hits 100 (-> Enter) when the second-to-last sheet is in
+      const seg = (a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+      const ease = t => 1 - Math.pow(1 - t, 3);
+      // stage 1 (0-22%): the base — guide lines, then the dot grid
+      const gv = ease(seg(0, .17)), gh = ease(seg(.05, .24)), dg = ease(seg(.07, .24));
+      Ls.querySelectorAll(".guide.v").forEach(e => e.style.transform = `scaleY(${gv})`);
+      Ls.querySelectorAll(".guide.h").forEach(e => e.style.transform = `scaleX(${gh})`);
+      Ls.querySelectorAll(".dots").forEach(e => e.style.clipPath = `circle(${(dg * 80).toFixed(2)}% at 50% 50%)`);
+      // stage 2 (22-72%): the lettering, ruler lines first, then letters at random moments
+      const ln = ease(seg(.14, .26));
+      Ls.querySelectorAll(".hl>span,.tg>span").forEach(e => e.style.setProperty("--ln", ln));
+      Ls.querySelectorAll(".ch").forEach(c => { const o = k >= .17 + c._r * .40 ? 1 : 0; if (c._o !== o){ c._o = o; c.style.opacity = o; } });
+      if (S.pct >= 100 && !S.introKicked) finishIntro();
+      if (k >= 1) S.sheetsDone = true;
+    }
+    // wipe
+    if (S.wipe){
+      const w = S.wipe, k = Math.min(1, (now - w.t0) / w.dur);
+      S.p = w.from + (w.to - w.from) * ease(k); applyWipe();
+      if (k >= 1){ const f = w.onEnd; S.wipe = null; f && f(); }
+    }
+    // chip follows the cursor
+    // on the Enter screen, hovering a sheet turns the Enter dot into a little name label; leaving turns it back
+    if (S.intro && S.ready && !S.entering){
+      const h = S.hs >= 0;
+      if (h !== !!S._lab){ S._lab = h; chip.classList.toggle("ring", !h); chip.classList.toggle("enter", !h); chip.textContent = h ? P[S.hoverI].title : "Enter"; }
+      else if (h) chip.textContent = P[S.hoverI].title;
+    }
+    const centred = S.intro && !S._lab, off = centred ? 0 : 16; S.chipX += (S.cx + off - S.chipX) * .3; S.chipY += (S.cy + off - S.chipY) * .3;
+    chip.style.transform = `translate(${S.chipX}px,${S.chipY}px)` + (centred ? " translate(-50%,-50%)" : "");
+    if (S.done && !S.panel){ if (S.hover){ const cc = (PT[P[S.hoverI].theme] || PT.sunset).chip; chip.textContent = P[S.hoverI].title + " ↗";
+        if (cc){ chip.style.background = cc[1]; chip.style.color = cc[2]; } else { chip.style.background = ""; chip.style.color = ""; } }
+      chip.style.opacity = S.hover ? 1 : 0; }
+
+    if (S.p > .001 && !S.panel && !document.hidden) drawBG(now);
+    if (document.body.classList.contains("view-list")){ requestAnimationFrame(frame); return; }
+    // the sheets drift under a still cursor, so re-test what is under it every frame
+    if (S.moved && !S.panel && !S.drag && (S.done || S.ready) && now - (S._ht || 0) > 16){
+      S._ht = now;
+      const el = document.elementFromPoint(S.cx, S.cy), c = el && el.closest ? el.closest(".card") : null;
+      S.hover = !!c && S.done; if (c) S.hoverI = +c.dataset.i % PN;
+      S.hs = c ? +c.dataset.i : -1;
+      if (S.intro || (S.done && S.p < .5)){ S.hover = false; S.hs = -1; }
+    }
+    // ribbon motion
+    if (S.done && !S.panel && !S.drag && !S.hover) S.to += .0009;
+    S.o += (S.to - S.o) * .08;
+    S.sx += (S.mx - S.sx) * .06; S.sy += (S.my - S.sy) * .06;
+    const fl = now / 1000;
+    for (let i = 0; i < SLOTS; i++){
+      let t = (((i - S.o) % SLOTS) + SLOTS) % SLOTS; if (t > SLOTS - 3.5) t -= SLOTS;
+      const j = t - 3, Uf = W / 1568;
+      // outline of this sheet on screen (corners measured from the reference), blended along the strip
+      const q = tilt(QUAD(j), 1);
+      const cx = (4 + 172 * j) * Uf + S.sx * 14 * Uf, cy = (0 + 32 * j) * Uf + S.sy * 10 * Uf;
+      const pts = q.map((c, k) => [cx + c[0] * Uf + Math.sin(fl * .7 + i * 1.9 + k * 1.3) * 3.5 * Uf, cy + c[1] * Uf + Math.sin(fl * .9 + i * 1.3 + k * 2.1) * 3.5 * Uf]);
+      const tr = quadCSS(320, 180, pts);
+      const PP = (S.intro && !S.entering) ? Math.max(0, Math.min(1, ((S.k || 0) - .38) / .62)) : 1;      // sheets appear exactly as fast as the number climbs
+      let op = (S.intro && !S.entering) ? Math.max(0, Math.min(1, (PP * 12.4 - (j + 6)) / 1.6)) : 1;
+      hf[i] += (((S.hs >= 0 && S.hs !== i) ? .3 : 1) - hf[i]) * .24; op *= hf[i];
+      const bend = 1.5 + Math.sin(fl * .9 + i * .9) * .8, tw = .3;
+      const zi = String(i === S.hs ? 3000 : Math.round(2000 - t * 10));
+      const bs = bend.toFixed(2), ops = op.toFixed(3), pe = op < .15 ? "none" : "auto";
+      for (const el of (S.p >= .999 ? [cardsC[i]] : [cardsS[i], cardsC[i]])){
+        if (el._bs !== bs){ el._bs = bs; el.style.setProperty('--b', bs); }
+        if (!el._tw){ el._tw = 1; el.style.setProperty('--tw', tw.toFixed(2)); }
+        if (el._tr !== tr){ el._tr = tr; el.style.transform = tr; }
+        if (el._z !== zi){ el._z = zi; el.style.zIndex = zi; }
+        if (el._op !== ops){ el._op = ops; el.style.opacity = ops; }
+        if (el._pe !== pe){ el._pe = pe; el.style.pointerEvents = pe; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  initBG(); applyWipe(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
